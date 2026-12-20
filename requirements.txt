@@ -1,0 +1,12 @@
+earthengine-api
+geemap
+rasterio
+geopandas
+shapely
+scikit-image
+torch
+segmentation-models-pytorch
+streamlit
+folium
+plotly
+streamlit-folium

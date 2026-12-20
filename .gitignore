@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data exports (large, regenerated from Earth Engine)
+data/*
+!data/.gitkeep
+*.tif
+*.tiff
+*.geojson
+*.shp
+*.gpkg
+*.zip
+
+# Model weights
+*.pth
+*.pt
+*.ckpt
+
+# Report build output
+report/*.pdf
+!report/.gitkeep
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
