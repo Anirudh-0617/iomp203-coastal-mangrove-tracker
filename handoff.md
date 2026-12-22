@@ -146,3 +146,29 @@ Before the real-data swarm run, all 5 core modules and the modular Streamlit das
 - Advisor pass (2026-12-22): 'independent' reworded to semi-independent; tidal/OSM wording reconciled; 9,250 ha FP arithmetic corrected (~11,390 ha FP, net ~9,250 ha). Persistence baseline (GMW 2024 as 2025 prediction) IoU = 0.9940 > U-Net 0.9483, so U-Net shows no skill over persistence; stated in report 7.4 and slides. Table values -13.097, -9.03, 75.62, 28404.73, 29155.78, 751.05 checked vs CSVs (t3 overall row, t4).
 - Deep check (2026-12-22): validation_metrics.csv IoU/F1 recomputed from tp/fp/fn: 0 mismatches. All figure/table refs in report exist. Open risks: (1) 23 of 24 |rate|>100 m/yr outliers are in gautami_outer (min -351, max +239 m/yr); no outlier trimming in report. (2) per-segment mean rates: hope_island_outer -30.5, gautami_outer -19.9, kakinada_bay -7.7, hope_island_bay +14.6; sign relies on each baseline being drawn with sea on its right, not checked programmatically. (3) overall mean -13 m/yr / median -9 is large for a deltaic coast and is from single-scene-per-year shorelines with tide shift; keep 'indicative'.
 - Done: scripts/check_transect_orientation.py (no segment flipped; Hope Island spits mixed 65-71%), scripts/rate_summary.py (adds rate_outlier to transects.geojson, writes report/tables/t3b_rate_robust.csv: 63 outliers, mean excl. -9.96, median -9.03), report 7.2 updated. Risks 1-2 above addressed.
+
+## §9 Remaining Work (2026-12-22, after commit a2daec0, pushed to private repo Anirudh-0617/iomp203-coastal-mangrove-tracker)
+
+### Blocked on user
+- Earth Engine auth (`earthengine authenticate`, `set_project`); GEE path in `src/gee_composites.py` never run.
+- Faculty answers: report template, deadline, Landsat requirement, TRL-3 demo vs deployed dashboard, final title.
+- GMW licence and version confirmation.
+
+### Science (priority order)
+1. U-Net shows no skill over persistence (IoU 0.948 vs 0.994). Add a spatially separate test region; recompute persistence on the 2025 valid mask only (current 0.994 is whole grid).
+2. Hand-digitise 3-5 reference shorelines (OSM is static and undated, cannot validate rates).
+3. Tidal normalisation of shorelines (single scene per year, up to ~77 m shift).
+4. Inspect the 63 `rate_outlier` transects on the map; confirm threshold (|rate|>100 or robust z>3.5).
+5. Mangrove baseline over-predicts (29,156 ha vs GMW 19,906); tighten mask (aquaculture bunds, crops) or drop the +751 ha trend claim.
+6. Open code items: mangrove net_change vs area difference when cloud masks differ; per-year Otsu drift; `metrics.py` spacing in CRS units.
+
+### Not verified
+- Notebook never executed; no live browser check of dashboard; DOIs/citations not checked online; full prose cross-check of report vs tables; figures not eyeballed.
+
+### Small polish
+- Dashboard: show `rate_outlier` flag/filter; Mean Rate KPI could default to median.
+- Abstract/§8 still mention only median-first; consider adding outlier-excluded mean.
+- Re-run `unittest tests.test_core` and dashboard AppTest after any change (13/13, 0 errors at last run, before final slide edits).
+
+### Deliverables still to produce
+- Final report in faculty template, slide deck polish, demo video/screenshots, TRL-3 evidence.
