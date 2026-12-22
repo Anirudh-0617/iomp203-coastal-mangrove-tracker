@@ -1,12 +1,19 @@
-earthengine-api
-geemap
-rasterio
-geopandas
-shapely
-scikit-image
-torch
-segmentation-models-pytorch
-streamlit
-folium
-plotly
-streamlit-folium
+# Direct imports across src/ and dashboard/ (minimum compatible versions; verified in Python 3.13.5)
+earthengine-api>=0.1.380
+rasterio>=1.3
+geopandas>=0.14
+shapely>=2.0
+pyproj>=3.6
+numpy>=1.26
+pandas>=2.0
+scipy>=1.11
+scikit-image>=0.21
+torch>=2.0
+segmentation-models-pytorch>=0.3
+streamlit>=1.30
+folium>=0.15
+branca>=0.6
+plotly>=5.0
+streamlit-folium>=0.18
+# Optional interactive GEE notebook tool (not yet imported by src/ or dashboard/)
+geemap>=0.30

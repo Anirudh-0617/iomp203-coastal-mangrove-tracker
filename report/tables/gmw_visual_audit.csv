@@ -1,0 +1,5 @@
+window_id,regime,bounds_utm44n,window_size_px_10m,wayback_release,gmw_2025_ha,water_2025_ha,gmw_water_overlap_ha,overlap_pct_of_gmw,gmw_inside_6km_strip_pct,audit_method,commission_observed,omission_observed
+W1_coastal_fringe,Coastal fringe (Coringa Bay / Seaward),"[642520, 1860220, 645080, 1862780]",256x256,52304,362.17,290.82,10.05,2.77,100.0,agent/VLM visual audit of Wayback WMTS + S2 RGB,Pending visual inspection,Pending visual inspection
+W2_interior_creek,Interior tidal creek (Coringa WLS),"[639220, 1858720, 641780, 1861280]",256x256,52304,649.99,9.79,6.81,1.05,100.0,agent/VLM visual audit of Wayback WMTS + S2 RGB,Pending visual inspection,Pending visual inspection
+W3_inland_strip_aquaculture,Inland 6 km strip / aquaculture edge,"[634220, 1857220, 636780, 1859780]",256x256,52304,590.33,4.57,0.28,0.05,21.67,agent/VLM visual audit of Wayback WMTS + S2 RGB,Pending visual inspection,Pending visual inspection
+W4_pond_water_overlap,Gautami pond / creek water overlap,"[632220, 1832720, 634780, 1835280]",256x256,52304,575.39,79.62,32.68,5.68,100.0,agent/VLM visual audit of Wayback WMTS + S2 RGB,Pending visual inspection,Pending visual inspection

@@ -1,0 +1,34 @@
+evaluation_set,class_or_scope,metric,baseline,unet,delta,support
+Holdout 2025 (Full Scene 3-Class),other,IOU,0.7857,0.9584,0.1727,5888022
+Holdout 2025 (Full Scene 3-Class),other,F1,0.88,0.9787,0.0988,5888022
+Holdout 2025 (Full Scene 3-Class),other,Precision,0.9681,0.983,0.0149,5888022
+Holdout 2025 (Full Scene 3-Class),other,RECALL,0.8066,0.9745,0.168,5888022
+Holdout 2025 (Full Scene 3-Class),water,IOU,0.9926,0.9742,-0.0184,7727168
+Holdout 2025 (Full Scene 3-Class),water,F1,0.9963,0.9869,-0.0093,7727168
+Holdout 2025 (Full Scene 3-Class),water,Precision,0.9926,0.9865,-0.006,7727168
+Holdout 2025 (Full Scene 3-Class),water,RECALL,1.0,0.9873,-0.0127,7727168
+Holdout 2025 (Full Scene 3-Class),mangrove,IOU,0.5677,0.9483,0.3806,1990582
+Holdout 2025 (Full Scene 3-Class),mangrove,F1,0.7242,0.9735,0.2492,1990582
+Holdout 2025 (Full Scene 3-Class),mangrove,Precision,0.6094,0.9628,0.3535,1990582
+Holdout 2025 (Full Scene 3-Class),mangrove,RECALL,0.8925,0.9843,0.0918,1990582
+Holdout 2025 (Full Scene 3-Class),all_classes,Mean IoU,0.782,0.9603,0.1783,15605772
+Holdout 2025 (Full Scene 3-Class),all_classes,Macro F1,0.8668,0.9797,0.1129,15605772
+Holdout 2025 (Full Scene 3-Class),all_classes,Overall Accuracy,0.9133,0.9821,0.0688,15605772
+GMW v4.0 Acc. Pts (n=958/1000 in S2 bounds),mangrove,Mangrove IoU,0.748,0.9483,0.2003,454
+GMW v4.0 Acc. Pts (n=958/1000 in S2 bounds),mangrove,Mangrove F1,0.8558,0.9735,0.1176,454
+GMW v4.0 Acc. Pts (n=958/1000 in S2 bounds),mangrove,Mangrove Precision,0.8829,0.9778,0.0949,454
+GMW v4.0 Acc. Pts (n=958/1000 in S2 bounds),mangrove,Mangrove Recall,0.8304,0.9692,0.1388,454
+GMW v4.0 Acc. Pts (n=958/1000 in S2 bounds),all_classes,Mean IoU,0.7647,0.951,0.1863,958
+GMW v4.0 Acc. Pts (n=958/1000 in S2 bounds),all_classes,Macro F1,0.8666,0.9749,0.1083,958
+GMW v4.0 Acc. Pts (n=958/1000 in S2 bounds),all_classes,Overall Accuracy,0.8674,0.9749,0.1075,958
+Holdout 2025 Shoreline vs OSM (1 km corridor),"shoreline (pts: base=9251, unet=7077; osm_ref=5455)",Shoreline Corridor MAE vs OSM (m),269.78,237.67,-32.1,5455
+Holdout 2025 Shoreline vs OSM (1 km corridor),"shoreline (pts: base=9251, unet=7077; osm_ref=5455)",Shoreline Corridor RMSE vs OSM (m),390.35,353.01,-37.34,5455
+Holdout 2025 Shoreline vs OSM (1 km corridor),"shoreline (pts: base=9251, unet=7077; osm_ref=5455)",Shoreline Corridor Median vs OSM (m),165.77,144.28,-21.49,5455
+Holdout 2025 Shoreline vs OSM (1 km corridor),"shoreline (pts: base=9251, unet=7077; osm_ref=5455)",Shoreline Corridor P95 vs OSM (m),859.6,828.21,-31.4,5455
+Holdout 2025 Shoreline vs OSM (1 km corridor),"shoreline (pts: base=9251, unet=7077; osm_ref=5455)",Shoreline Corridor Hausdorff vs OSM (m),1387.58,1311.78,-75.8,5455
+Holdout 2025 Transect Error vs OSM,"shoreline_transects (matched: base=1113, unet=1109)",Transect MAE vs OSM (m),194.14,193.52,-0.62,1109
+Holdout 2025 Transect Error vs OSM,"shoreline_transects (matched: base=1113, unet=1109)",Transect RMSE vs OSM (m),293.48,288.11,-5.37,1109
+Holdout 2025 Transect Error vs OSM,"shoreline_transects (matched: base=1113, unet=1109)",Transect Bias vs OSM (m),-99.07,-100.52,-1.45,1109
+Holdout 2025 U-Net vs Otsu Shoreline,shoreline,Shoreline MAE U-Net vs Otsu (m),0.0,35.99,35.99,7077
+Holdout 2025 U-Net vs Otsu Shoreline,shoreline_transects,Transect MAE U-Net vs Otsu (m),0.0,16.02,16.02,1106
+Holdout 2025 Mangrove Extent,mangrove_ha (GMW ref = 19905.82 ha),Predicted Mangrove Area (ha),29155.78,20351.25,-8804.53,1990582

@@ -1,0 +1,6 @@
+index_or_band,formula,inputs,native_res_m,role
+NDVI,(B8 - B4) / (B8 + B4),"B8 (842 nm, 10 m), B4 (665 nm, 10 m)",10,Mangrove vegetation separation (>= 0.35 inside coastal strip) & patch health
+NDWI,(B3 - B8) / (B3 + B8),"B3 (560 nm, 10 m), B8 (842 nm, 10 m)",10,Open-water contrast & 7th U-Net input channel
+MNDWI,(B3 - B11) / (B3 + B11),"B3 (560 nm, 10 m), B11 (1610 nm, 20 m -> 10 m)",10/20,Pooled Otsu water masking (thr = 0.081790) & shoreline extraction
+S1_VV_VH_dB,10 * log10(gamma0),"Sentinel-1 IW RTC VV, VH (C-band 5.405 GHz)",10,"Cloud-free backscatter summary across water, mangrove, and land classes"
+SCL,"Keep classes {2, 4, 5, 6, 7}",Sen2Cor Scene Classification (20 m -> 10 m),20,Masks clouds/shadows/cirrus while preserving PB 02.12 dark water (SCL=2)

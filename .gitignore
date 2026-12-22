@@ -8,10 +8,25 @@ venv/
 # Data exports (large, regenerated from Earth Engine)
 data/*
 !data/.gitkeep
+!data/*.csv
+!data/reference*.geojson
+!data/baseline*.geojson
 *.tif
 *.tiff
 *.geojson
+!*reference*.geojson
+!*baseline*.geojson
+!data/shorelines.geojson
+!data/transects.geojson
 *.shp
+*.dbf
+*.shx
+*.prj
+*.cpg
+*.sbn
+*.sbx
+*.shp.xml
+*.qix
 *.gpkg
 *.zip
 
@@ -19,6 +34,7 @@ data/*
 *.pth
 *.pt
 *.ckpt
+*.safetensors
 
 # Report build output
 report/*.pdf
@@ -28,3 +44,6 @@ report/*.pdf
 .DS_Store
 .vscode/
 .idea/
+
+# Third-party agent plugin
+.agents/
