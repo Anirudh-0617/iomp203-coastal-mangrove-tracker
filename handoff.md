@@ -165,7 +165,7 @@ Before the real-data swarm run, all 5 core modules and the modular Streamlit das
 - GMW licence and version confirmation.
 
 ### Still open
-- Mangrove baseline tuning: `extract_mangrove_mask_tuned` and `scripts/tune_mangrove_baseline.py` exist but the sweep had not finished; no `t_baseline_tuned.csv`. Tune on 2018-2024 only, report 2025 once. Defaults unchanged.
+- Mangrove baseline tuning done: `report/tables/t_baseline_tuned.csv`; pick NDVI>=0.50, NDMI>=0.20, water<=2000 m, 1 opening, min patch 100 px; 2025 IoU 0.7738 (default 0.5665). In report and slides. Defaults unchanged; `data/mangrove.csv` not regenerated with tuned mask.
 - `data/mangrove.csv` not regenerated, so the common-mask columns are not in tracked data.
 - Not verified: notebook never run; dashboard console warnings and tooltip visuals not inspected; DOIs not checked online; full prose cross-check of report vs tables; figures not eyeballed.
 
