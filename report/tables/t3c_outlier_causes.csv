@@ -1,0 +1,64 @@
+transect_id,segment,rate,cause,evidence
+27,gautami_outer,-85.23,mask noise,n_years=8; r2=0.17; driver_year=2024 infl=0.48 dev=1070m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.25; offgrid_share=0.24
+72,gautami_outer,-91.88,tidal inlet/river mouth,n_years=8; r2=0.53; driver_year=2018 infl=0.28 dev=22m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.88; offgrid_share=0.00
+78,gautami_outer,-87.97,mask noise,n_years=8; r2=0.19; driver_year=2020 infl=0.41 dev=1051m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=0.62; offgrid_share=0.00
+79,gautami_outer,-93.75,mask noise,n_years=8; r2=0.21; driver_year=2020 infl=0.37 dev=1004m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.75; offgrid_share=0.00
+80,gautami_outer,-134.71,tidal inlet/river mouth,n_years=7; r2=0.53; driver_year=2018 infl=0.31 dev=4m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.71; offgrid_share=0.00
+81,gautami_outer,-126.77,tidal inlet/river mouth,n_years=7; r2=0.55; driver_year=2018 infl=0.33 dev=7m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.71; offgrid_share=0.00
+82,gautami_outer,-131.23,tidal inlet/river mouth,n_years=8; r2=0.57; driver_year=2018 infl=0.25 dev=0m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.50; offgrid_share=0.00
+86,gautami_outer,-95.46,mask noise,n_years=7; r2=0.25; driver_year=2025 infl=0.61 dev=1004m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.29; offgrid_share=0.00
+87,gautami_outer,-117.28,mask noise,n_years=6; r2=0.50; driver_year=2025 infl=0.96 dev=1039m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.33; offgrid_share=0.00
+142,gautami_outer,-124.98,mask noise,n_years=7; r2=0.63; driver_year=2025 infl=0.76 dev=992m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+143,gautami_outer,-104.41,mask noise,n_years=8; r2=0.49; driver_year=2025 infl=0.72 dev=1010m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+144,gautami_outer,-138.68,spit/narrow island,n_years=8; r2=0.67; driver_year=2024 infl=0.20 dev=890m; nodata_gap_years=none; narrow_land_runs=2; inland_water_share_of_years=0.50; offgrid_share=0.00
+145,gautami_outer,-82.49,mask noise,n_years=8; r2=0.54; driver_year=2025 infl=0.65 dev=753m; nodata_gap_years=none; narrow_land_runs=2; inland_water_share_of_years=0.75; offgrid_share=0.00
+208,gautami_outer,94.81,unknown,n_years=2; r2=1.00; driver_year=None infl=0.00 dev=0m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=1.00; offgrid_share=0.00
+212,gautami_outer,-208.75,mask noise,n_years=3; r2=0.92; driver_year=2018 infl=1.17 dev=783m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=1.00; offgrid_share=0.00
+213,gautami_outer,-132.1,mask noise,n_years=6; r2=0.73; driver_year=2018 infl=0.84 dev=940m; nodata_gap_years=none; narrow_land_runs=4; inland_water_share_of_years=0.67; offgrid_share=0.00
+214,gautami_outer,-130.28,mask noise,n_years=6; r2=0.76; driver_year=2018 infl=0.79 dev=897m; nodata_gap_years=none; narrow_land_runs=2; inland_water_share_of_years=0.67; offgrid_share=0.00
+222,gautami_outer,-351.37,unknown,n_years=2; r2=1.00; driver_year=None infl=0.00 dev=0m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=1.00; offgrid_share=0.00
+229,gautami_outer,82.73,tidal inlet/river mouth,n_years=8; r2=0.62; driver_year=2020 infl=0.17 dev=189m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=1.00; offgrid_share=0.00
+230,gautami_outer,142.78,mask noise,n_years=8; r2=0.60; driver_year=2019 infl=0.34 dev=1197m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=1.00; offgrid_share=0.00
+234,gautami_outer,-98.05,mask noise,n_years=8; r2=0.14; driver_year=2025 infl=0.96 dev=1329m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.25; offgrid_share=0.00
+235,gautami_outer,-157.72,mask noise,n_years=7; r2=0.60; driver_year=2025 infl=0.82 dev=1315m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+264,gautami_outer,-85.69,spit/narrow island,n_years=8; r2=0.33; driver_year=2020 infl=0.23 dev=591m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=0.00; offgrid_share=0.00
+266,gautami_outer,-96.14,unknown,n_years=8; r2=0.32; driver_year=2020 infl=0.20 dev=21m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+267,gautami_outer,-110.21,unknown,n_years=8; r2=0.36; driver_year=2020 infl=0.23 dev=775m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+268,gautami_outer,-103.48,unknown,n_years=8; r2=0.33; driver_year=2020 infl=0.25 dev=775m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+269,gautami_outer,-102.2,unknown,n_years=8; r2=0.34; driver_year=2020 infl=0.24 dev=756m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+270,gautami_outer,-113.2,unknown,n_years=8; r2=0.47; driver_year=2025 infl=0.17 dev=600m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+275,gautami_outer,67.17,mask noise,n_years=7; r2=0.16; driver_year=2018 infl=0.72 dev=111m; nodata_gap_years=none; narrow_land_runs=2; inland_water_share_of_years=0.00; offgrid_share=0.00
+378,gautami_outer,-117.65,mask noise,n_years=6; r2=0.49; driver_year=2025 infl=1.03 dev=1099m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+392,gautami_outer,-190.07,mask noise,n_years=4; r2=0.72; driver_year=2025 infl=0.97 dev=1420m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+409,gautami_outer,-122.89,spit/narrow island,n_years=8; r2=0.83; driver_year=2018 infl=0.15 dev=142m; nodata_gap_years=none; narrow_land_runs=3; inland_water_share_of_years=0.00; offgrid_share=0.00
+414,gautami_outer,-87.55,real rapid change,n_years=6; r2=0.92; driver_year=2018 infl=0.15 dev=277m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.17; offgrid_share=0.00
+415,gautami_outer,-98.18,unknown,n_years=2; r2=1.00; driver_year=None infl=0.00 dev=0m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=1.00; offgrid_share=0.00
+476,gautami_outer,64.77,mask noise,n_years=8; r2=0.26; driver_year=2018 infl=1.20 dev=878m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+538,gautami_outer,-83.2,mask noise,n_years=8; r2=0.44; driver_year=2024 infl=0.51 dev=831m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+539,gautami_outer,-82.5,mask noise,n_years=8; r2=0.44; driver_year=2024 infl=0.51 dev=841m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+540,gautami_outer,-86.85,mask noise,n_years=8; r2=0.46; driver_year=2024 infl=0.49 dev=821m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=0.00; offgrid_share=0.00
+541,gautami_outer,-82.18,mask noise,n_years=8; r2=0.50; driver_year=2024 infl=0.45 dev=726m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=0.00; offgrid_share=0.00
+544,gautami_outer,-80.66,mask noise,n_years=8; r2=0.50; driver_year=2024 infl=0.45 dev=696m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=0.12; offgrid_share=0.00
+545,gautami_outer,-93.45,mask noise,n_years=8; r2=0.46; driver_year=2024 infl=0.49 dev=867m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+549,gautami_outer,-101.77,spit/narrow island,n_years=7; r2=0.97; driver_year=2025 infl=0.09 dev=381m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=0.00; offgrid_share=0.00
+550,gautami_outer,-207.86,spit/narrow island,n_years=7; r2=0.97; driver_year=2018 infl=0.11 dev=643m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=0.14; offgrid_share=0.00
+551,gautami_outer,239.34,spit/narrow island,n_years=7; r2=0.98; driver_year=2018 infl=0.04 dev=876m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=1.00; offgrid_share=0.00
+552,gautami_outer,79.66,tidal inlet/river mouth,n_years=8; r2=0.29; driver_year=2018 infl=0.44 dev=9m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=1.00; offgrid_share=0.00
+640,coringa_kakinada_bay,-98.36,unknown,n_years=8; r2=0.77; driver_year=2025 infl=0.13 dev=495m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+641,coringa_kakinada_bay,-53.12,unknown,n_years=8; r2=0.77; driver_year=2025 infl=0.12 dev=275m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+642,coringa_kakinada_bay,-59.83,spit/narrow island,n_years=8; r2=0.80; driver_year=2025 infl=0.12 dev=297m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=0.00; offgrid_share=0.00
+643,coringa_kakinada_bay,-48.37,spit/narrow island,n_years=8; r2=0.76; driver_year=2018 infl=0.13 dev=249m; nodata_gap_years=none; narrow_land_runs=4; inland_water_share_of_years=0.00; offgrid_share=0.00
+645,coringa_kakinada_bay,-40.82,mask noise,n_years=8; r2=0.38; driver_year=2018 infl=0.91 dev=458m; nodata_gap_years=none; narrow_land_runs=1; inland_water_share_of_years=0.00; offgrid_share=0.00
+658,coringa_kakinada_bay,-41.44,mask noise,n_years=8; r2=0.67; driver_year=2018 infl=0.44 dev=320m; nodata_gap_years=none; narrow_land_runs=4; inland_water_share_of_years=0.00; offgrid_share=0.00
+693,coringa_kakinada_bay,-35.52,mask noise,n_years=8; r2=0.61; driver_year=2018 infl=0.49 dev=295m; nodata_gap_years=none; narrow_land_runs=2; inland_water_share_of_years=0.00; offgrid_share=0.00
+700,coringa_kakinada_bay,36.59,mask noise,n_years=8; r2=0.37; driver_year=2018 infl=0.55 dev=368m; nodata_gap_years=none; narrow_land_runs=3; inland_water_share_of_years=1.00; offgrid_share=0.00
+737,coringa_kakinada_bay,-46.96,mask noise,n_years=8; r2=0.59; driver_year=2018 infl=0.30 dev=383m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+738,coringa_kakinada_bay,-101.25,spit/narrow island,n_years=8; r2=0.55; driver_year=2019 infl=0.22 dev=753m; nodata_gap_years=none; narrow_land_runs=3; inland_water_share_of_years=0.00; offgrid_share=0.00
+752,coringa_kakinada_bay,65.62,mask noise,n_years=8; r2=0.43; driver_year=2025 infl=0.77 dev=678m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=1.00; offgrid_share=0.00
+759,coringa_kakinada_bay,-55.79,mask noise,n_years=7; r2=0.34; driver_year=2018 infl=0.49 dev=498m; nodata_gap_years=none; narrow_land_runs=6; inland_water_share_of_years=0.00; offgrid_share=0.00
+789,coringa_kakinada_bay,-49.21,unknown,n_years=8; r2=0.59; driver_year=2025 infl=0.24 dev=0m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+790,coringa_kakinada_bay,-44.3,mask noise,n_years=8; r2=0.59; driver_year=2018 infl=0.26 dev=314m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+791,coringa_kakinada_bay,-45.08,mask noise,n_years=8; r2=0.60; driver_year=2018 infl=0.26 dev=312m; nodata_gap_years=none; narrow_land_runs=0; inland_water_share_of_years=0.00; offgrid_share=0.00
+793,coringa_kakinada_bay,-38.49,spit/narrow island,n_years=8; r2=0.59; driver_year=2019 infl=0.24 dev=263m; nodata_gap_years=none; narrow_land_runs=2; inland_water_share_of_years=0.00; offgrid_share=0.00
+836,coringa_kakinada_bay,-35.71,spit/narrow island,n_years=8; r2=0.69; driver_year=2018 infl=0.16 dev=41m; nodata_gap_years=none; narrow_land_runs=8; inland_water_share_of_years=0.00; offgrid_share=0.00
+863,coringa_kakinada_bay,27.19,mask noise,n_years=8; r2=0.15; driver_year=2025 infl=1.56 dev=444m; nodata_gap_years=none; narrow_land_runs=5; inland_water_share_of_years=1.00; offgrid_share=0.00

@@ -78,10 +78,12 @@ _KNOWN_VALIDATION_INT_COLS = frozenset({
 _TRANSECT_TABULAR_COLS = (
     "transect",
     "year",
+    "segment",
     "rate_m_yr",
     "epr",
     "lrr",
     "n_years",
+    "rate_outlier",
     "lat0",
     "lon0",
     "lat1",
@@ -140,6 +142,46 @@ def _parse_int_year(val: Any) -> int:
     return int(num)
 
 
+def _to_bool(val: Any) -> bool:
+    """Coerce a flag value to bool; strings like ``"false"`` stay False, missing is False."""
+    if val is None:
+        return False
+    if isinstance(val, (bool, np.bool_)):
+        return bool(val)
+    if isinstance(val, str):
+        text = val.strip().lower()
+        if text in ("true", "1", "yes", "t", "y"):
+            return True
+        if text in ("false", "0", "no", "f", "n", "", "nan", "none", "null"):
+            return False
+        try:
+            num = float(text)
+            return bool(num) if np.isfinite(num) else False
+        except ValueError:
+            return False
+    if isinstance(val, (int, float, np.integer, np.floating)):
+        return bool(val) if np.isfinite(float(val)) else False
+    try:
+        if pd.isna(val):
+            return False
+    except (TypeError, ValueError):
+        return False
+    return bool(val)
+
+
+def _to_str(val: Any, default: str = "") -> str:
+    """Coerce a label value to stripped str; missing/NaN becomes ``default``."""
+    if val is None:
+        return default
+    try:
+        if pd.isna(val):
+            return default
+    except (TypeError, ValueError):
+        pass
+    text = str(val).strip()
+    return text if text else default
+
+
 def _replace_non_finite_with_nan(series: pd.Series) -> pd.Series:
     arr = series.to_numpy(dtype=float, copy=True)
     arr[~np.isfinite(arr)] = np.nan
@@ -180,12 +222,14 @@ def mock_transects() -> pd.DataFrame:
             rows.append(dict(
                 transect=t,
                 year=y,
+                segment="",
                 lat0=lat0,
                 lon0=lon0,
                 lat1=lat1,
                 lon1=lon1,
                 parts=[[(lat0, lon0), (lat1, lon1)]],
                 rate_m_yr=round(base + rng.normal(0, 0.5), 2),
+                rate_outlier=False,
             ))
     return pd.DataFrame(rows)
 
@@ -237,7 +281,7 @@ def _load_transects_geojson_cached(path_str: str, mtime: int | None) -> pd.DataF
             "parts": parts,
             "rate_m_yr": rate_val,
         }
-        for extra in ("epr", "lrr", "n_years"):
+        for extra in ("epr", "lrr", "n_years", "rate_outlier", "segment"):
             if extra in gdf.columns:
                 rec[extra] = row[extra]
         rows.append(rec)
@@ -250,6 +294,14 @@ def _load_transects_geojson_cached(path_str: str, mtime: int | None) -> pd.DataF
     for col in ("epr", "lrr"):
         if col in out.columns:
             out[col] = _replace_non_finite_with_nan(pd.to_numeric(out[col], errors="coerce"))
+    if "rate_outlier" in out.columns:
+        out["rate_outlier"] = out["rate_outlier"].map(_to_bool).astype(bool)
+    else:
+        out["rate_outlier"] = False
+    if "segment" in out.columns:
+        out["segment"] = out["segment"].map(_to_str)
+    else:
+        out["segment"] = ""
     if "n_years" in out.columns:
         ny = _replace_non_finite_with_nan(pd.to_numeric(out["n_years"], errors="coerce"))
         out["n_years"] = ny.where(ny % 1 == 0).astype("Int64")
@@ -619,6 +671,79 @@ def filter_transects_for_year(tr: pd.DataFrame | None, year: int | None) -> pd.D
     matched = tr[year_num.eq(yr).fillna(False)]
     undated = tr[tr["year"].isna()]
     return pd.concat([matched, undated], ignore_index=True)
+
+
+def _outlier_mask(tr: pd.DataFrame | None) -> pd.Series:
+    """Per-row `rate_outlier` flag; all False when the column is absent."""
+    if tr is None:
+        return pd.Series(dtype=bool)
+    if "rate_outlier" not in tr.columns:
+        return pd.Series(False, index=tr.index, dtype=bool)
+    return tr["rate_outlier"].map(_to_bool).astype(bool)
+
+
+def hide_outlier_transects(tr: pd.DataFrame | None) -> pd.DataFrame:
+    """Return transects with `rate_outlier` rows removed (unchanged if no flag column)."""
+    if tr is None:
+        return pd.DataFrame()
+    return tr.loc[~_outlier_mask(tr)].reset_index(drop=True)
+
+
+def outlier_stats(tr: pd.DataFrame | None) -> dict[str, Any]:
+    """Count `rate_outlier` transects and the mean rate over finite, non-outlier rows."""
+    if tr is None or tr.empty or "rate_m_yr" not in tr.columns:
+        return {"n_outliers": 0, "mean_excl_outliers_m_yr": float("nan")}
+    rates = _replace_non_finite_with_nan(pd.to_numeric(tr["rate_m_yr"], errors="coerce"))
+    outlier = _outlier_mask(tr)
+    keep = rates.notna() & ~outlier
+    return {
+        "n_outliers": int(outlier.sum()),
+        "mean_excl_outliers_m_yr": float(rates[keep].mean()),
+    }
+
+
+def summarize_segments(tr: pd.DataFrame | None) -> pd.DataFrame:
+    """Summarize robust and raw shoreline rates per non-empty ``segment`` label.
+
+    Returns an empty DataFrame when ``segment`` is absent or all blank (e.g. mock/minimal data).
+    """
+    cols = [
+        "segment",
+        "n_valid",
+        "n_outliers",
+        "median_rate_m_yr",
+        "mean_rate_m_yr",
+        "mean_excl_outliers_m_yr",
+        "pct_eroding",
+    ]
+    if tr is None or tr.empty or "segment" not in tr.columns or "rate_m_yr" not in tr.columns:
+        return pd.DataFrame(columns=cols)
+
+    segs = tr["segment"].map(_to_str)
+    non_empty = segs != ""
+    if not non_empty.any():
+        return pd.DataFrame(columns=cols)
+
+    work = tr.loc[non_empty].copy()
+    work["_segment"] = segs.loc[non_empty]
+    work["_rate"] = _replace_non_finite_with_nan(pd.to_numeric(work["rate_m_yr"], errors="coerce"))
+    work["_outlier"] = _outlier_mask(work)
+
+    rows = []
+    for seg_name, grp in work.groupby("_segment", sort=True):
+        valid = grp["_rate"].dropna()
+        n_valid = int(len(valid))
+        non_out = grp.loc[grp["_rate"].notna() & ~grp["_outlier"], "_rate"]
+        rows.append({
+            "segment": seg_name,
+            "n_valid": n_valid,
+            "n_outliers": int(grp["_outlier"].sum()),
+            "median_rate_m_yr": round(float(valid.median()), 2) if n_valid else float("nan"),
+            "mean_rate_m_yr": round(float(valid.mean()), 2) if n_valid else float("nan"),
+            "mean_excl_outliers_m_yr": round(float(non_out.mean()), 2) if not non_out.empty else float("nan"),
+            "pct_eroding": round(100.0 * float((valid < 0).mean()), 1) if n_valid else float("nan"),
+        })
+    return pd.DataFrame(rows, columns=cols)
 
 
 def summarize_hotspots(

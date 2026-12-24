@@ -156,8 +156,7 @@ def _extract_geom_and_crs(obj):
 
 
 def _projected_unit_m(crs):
-    if crs is None:
-        return 1.0
+    """Metres per CRS axis unit (e.g. 1.0 for UTM, 0.3048006 for US survey foot)."""
     crs_obj = pyproj.CRS.from_user_input(crs)
     if crs_obj.is_geographic:
         raise ValueError(f"Shoreline CRS must be projected in metres, got geographic CRS: {crs}")
@@ -178,7 +177,10 @@ def _resolve_crs(pred_crs, ref_crs, crs=None, base_crs=None):
         for name, c in crss[1:]:
             if c != first:
                 raise ValueError(f"{name} CRS ({c}) does not match {ref_name} CRS ({first})")
-    return _projected_unit_m(crss[0][1]) if crss else 1.0
+    if not crss:
+        # Spacing args are metres; without a CRS their meaning is unknown, so refuse to guess.
+        raise ValueError("A projected CRS (in metres or with a known unit) is required; pass crs= or use CRS-tagged inputs")
+    return _projected_unit_m(crss[0][1])
 
 
 def _iter_lines(geom):
@@ -212,7 +214,8 @@ def _sample_line_points(lines, spacing):
 def shoreline_error(pred, ref, sample_spacing=5.0, crs=None):
     """Distance error (m) between predicted and reference shoreline geometries in a projected CRS.
 
-    Samples points every `sample_spacing` CRS units along both lines and measures nearest
+    `sample_spacing` is in metres; it is converted to CRS units using the CRS unit factor.
+    Samples points every `sample_spacing` metres along both lines and measures nearest
     point-to-line distances in both directions plus Hausdorff distance.
     """
     if sample_spacing <= 0:
@@ -334,6 +337,14 @@ if __name__ == "__main__":
     assert abs(err_tr["bias_m"] - 4.0) < 1e-9, err_tr
     assert abs(err_tr["mae_m"] - 4.0) < 1e-9, err_tr
     assert abs(err_tr["rmse_m"] - np.sqrt(20.0)) < 1e-9, err_tr
+
+    # 5a. Missing CRS must be rejected (spacing would otherwise be read in unknown units).
+    try:
+        shoreline_error(pred_shift, ref_line, sample_spacing=5.0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Expected ValueError when no CRS is available")
 
     # 5. Geographic CRS must be rejected.
     try:

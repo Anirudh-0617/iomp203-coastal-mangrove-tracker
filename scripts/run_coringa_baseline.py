@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts import rate_summary
 from src import mangrove, metrics, shoreline
 
 YEARS = list(range(2018, 2026))
@@ -355,10 +356,17 @@ def run_shorelines_and_transects() -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame, 
 
     keep_cols = ["transect", "transect_id", "segment", "baseline_dist", "n_years", "epr", "lrr", "rate_m_yr", "geometry"]
     transects_wgs = transects_utm[keep_cols].to_crs("EPSG:4326")
-    transects_wgs.to_file(DATA_DIR / "transects.geojson", driver="GeoJSON")
+    transects_wgs, _ = rate_summary.summarize_rates(
+        gdf=transects_wgs,
+        transects_path=DATA_DIR / "transects.geojson",
+        out_csv=TABLE_DIR / "t3b_rate_robust.csv",
+        write_outputs=True,
+    )
+    transects_utm["rate_outlier"] = transects_wgs["rate_outlier"].to_numpy()
     print(
         f"[transects] Saved {len(transects_wgs)} transects "
-        f"({transects_wgs['rate_m_yr'].notna().sum()} finite rates) -> data/transects.geojson"
+        f"({transects_wgs['rate_m_yr'].notna().sum()} finite rates, "
+        f"{int(transects_wgs['rate_outlier'].sum())} outliers) -> data/transects.geojson & report/tables/t3b_rate_robust.csv"
     )
     return baseline_gdf, transects_utm, shorelines_utm
 

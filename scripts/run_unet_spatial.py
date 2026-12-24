@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 import run_unet_coringa as R  # noqa: E402
-from src import unet  # noqa: E402
+from src import mangrove, unet  # noqa: E402
 
 R0, R1, BUF = 3608, 5052, 256  # held-out rows; training labels in [R0-BUF, R1+BUF) are ignored
 OUT = ROOT / "report/tables/unet_spatial_holdout.json"
@@ -46,6 +46,7 @@ def build_train(years):
 
 
 def train(patches, epochs, bs=16, lr=5e-4):
+    R.set_seed(42)
     dev = unet.default_device()
     loader = DataLoader(R.AugmentPatchDataset(patches, augment=True, seed=42), batch_size=bs, shuffle=True, num_workers=0)
     model, w = R.build_unet_offline_safe(encoder_name="resnet34", preferred_weights="imagenet")
@@ -58,7 +59,17 @@ def train(patches, epochs, bs=16, lr=5e-4):
         l = unet.train_one_epoch(model, loader, opt, loss_fn, device=dev)
         sch.step()
         print(f"  epoch {ep}/{epochs} loss={l:.4f} {time.time()-t0:.0f}s", flush=True)
-    torch.save({"model_state_dict": model.state_dict(), "rows": [R0, R1], "buf": BUF, "epochs": epochs}, CKPT)
+    torch.save(
+        {
+            "epoch": epochs,
+            "epochs": epochs,
+            "encoder_weights": w,
+            "model_state_dict": model.state_dict(),
+            "rows": [R0, R1],
+            "buf": BUF,
+        },
+        CKPT,
+    )
     return model, dev, w
 
 
@@ -73,6 +84,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=12)
     ap.add_argument("--eval-only", action="store_true")
     a = ap.parse_args()
+    R.set_seed(42)
     dev = unet.default_device()
     if a.eval_only:
         model, _ = R.build_unet_offline_safe(encoder_name="resnet34", preferred_weights=None)
@@ -85,10 +97,11 @@ def main():
     g25 = R.reproject_gmw_label(2025, shape, tr, crs, save_dir=R.GMW_UTM_DIR) > 0
     g24 = R.reproject_gmw_label(2024, shape, tr, crs, save_dir=R.GMW_UTM_DIR) > 0
     wm, wv = R.load_water_mask_aligned(2025, shape, tr, crs)
+    px_ha = mangrove._pixel_area_ha(tr, crs)
     valid = (s2v & wv)[R0:R1, :]
     t = g25[R0:R1, :] & valid
     res = {"block_rows": [R0, R1], "train_buffer_px": BUF, "valid_px": int(valid.sum()),
-           "gmw2025_mangrove_ha_in_block": float(t.sum() * 0.01)}
+           "gmw2025_mangrove_ha_in_block": float(t.sum() * px_ha)}
     res["persistence_gmw2024_valid_block"] = iou(t, g24[R0:R1, :] & valid)
     res["unet_spatial_holdout"] = iou(t, (predict_block(model, dev, stack) == 2) & valid)
     # temporal-holdout model (trained on this block in 2018-2024)

@@ -77,7 +77,7 @@
 - **Visuals:** `report/figures/f5_shorelines_overlay.png` & `report/figures/f6_erosion_hotspots.png` *(generated & verified)*
 - **Metrics Summary (`T3`, `1,236` transects @ `100 m`, `1,214` valid):**
   - *Indicative only: single-scene shorelines, ~77 m tidal shift, ~190–290 m OSM error.*
-  - Overall median `LRR`: **`-9.03 m yr⁻¹`** (`mean -13.10`, `-9.96 m yr⁻¹` excluding `63` flagged outlier transects; `EPR med -7.50 m yr⁻¹`); **`75.62%` eroding** (`70.76% <= -2 m yr⁻¹`).
+  - Overall median `LRR`: **`-9.03 m yr⁻¹`** (`mean -13.10`, `-9.96 m yr⁻¹` excluding `63` flagged outlier transects; `EPR med -7.50 m yr⁻¹`); of the `63` outliers, `34` are unexplained single-year jumps (mask noise), `11` spits, `6` inlets; removing all moves the median only to `-8.41`; per-year Otsu thresholds are unstable so pooled `0.0818` is kept (median `-8.85` under per-year); **`75.62%` eroding** (`70.76% <= -2 m yr⁻¹`).
   - **Hope Island spit rollover:** `hope_island_outer` median **`-36.40 m yr⁻¹`** vs. `hope_island_bay` **`+12.11 m yr⁻¹`**.
   - `gautami_outer` median **`-14.09 m yr⁻¹`** (`80.48%` eroding); `coringa_kakinada_bay` **`-6.17 m yr⁻¹`**.
 - **Error Context:** Kakinada `~1.34 m` spring tide (`1.85 m` 30-day span) yields a `~15–20 m` (`< 2–3 m yr⁻¹`) noise floor; segment medians (`-6` to `-36 m yr⁻¹`) exceed it, but the static `OSM` line cannot confirm retreat (its `MAE` grows `121.4 m → 194.1 m`), so rates stay indicative.
@@ -116,7 +116,7 @@
 ---
 
 ## Slide 12: Conclusion, Limitations & TRL-3 → TRL-5 Roadmap
-- **Caveats:** copying the 2024 GMW mask as the 2025 prediction scores IoU 0.994, above the U-Net's 0.948 (no skill shown); spatial-holdout block: U-Net 0.907 vs persistence 0.993 (U-Net transfers, no skill over persistence); U-Net scores = GMW-label reproduction; baseline mangrove gain = mask artefact; shoreline rates indicative pending hand-digitised references.
+- **Caveats:** copying the 2024 GMW mask as the 2025 prediction scores IoU 0.994, above the U-Net's 0.948 (no skill shown); spatial-holdout block: U-Net 0.907 vs persistence 0.993 (U-Net transfers, no skill over persistence); U-Net scores = GMW-label reproduction; baseline mangrove gain = mask artefact (`+751` pairwise / `+790 ha` common-mask); baseline tuning sweep unfinished; shoreline rates indicative pending hand-digitised references.
 - **Conclusion:** Coupled `10 m` Sentinel-2/1 pipeline quantified `75.62%` coast erosion (median `LRR = -9.03 m yr⁻¹`, Hope Island outer `-36.40 m yr⁻¹`), core mangrove resilience (`18,902 → 19,906 ha` GMW, `127` patches), and a U-Net that beats the spectral baseline (`0.9483` mangrove `IoU`, `0.9749` `GMW v4.0` accuracy vs. `0.5677` / `0.8674` baseline; label reproduction, not above the `0.994` persistence score).
 - **Key Limitations:** `10 m` mixed pixels along narrow creeks, absence of hourly `2018–2025` tidal correction (`~15–20 m` floor), and `~30 m` vs `10 m` GMW label granularity.
 - **Future Work (TRL-3 → TRL-5):**

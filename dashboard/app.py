@@ -52,6 +52,9 @@ available_transect_years = _dl.available_transect_years
 missing_transect_year_warning = _dl.missing_transect_year_warning
 filter_transects_for_year = _dl.filter_transects_for_year
 summarize_hotspots = _dl.summarize_hotspots
+summarize_segments = _dl.summarize_segments
+hide_outlier_transects = _dl.hide_outlier_transects
+outlier_stats = _dl.outlier_stats
 transects_to_geojson_bytes = _dl.transects_to_geojson_bytes
 dataframe_to_csv_bytes = _dl.dataframe_to_csv_bytes
 
@@ -187,7 +190,7 @@ def _render_sidebar(
     mg_mock: bool,
     load_errors: dict[str, str],
     opt_errors: dict[str, str],
-) -> tuple[int, int, int, float]:
+) -> tuple[int, int, int, float, bool, str]:
     """Render sidebar controls and data source summary; return selections."""
     years = sorted(int(y) for y in mg["year"].dropna().unique())
     if not years:
@@ -215,6 +218,33 @@ def _render_sidebar(
         )
     )
 
+    total_outliers = int(_dl._outlier_mask(tr).sum())
+    has_outliers = total_outliers > 0
+    hide_outliers = st.sidebar.checkbox(
+        "Hide rate outliers",
+        value=False,
+        disabled=not has_outliers,
+        help=(
+            f"Hide {total_outliers} transects flagged `rate_outlier` "
+            "(|rate| > 100 m/yr or robust |z| > 3.5 within segment) from the map, "
+            "histogram, and tables. Headline KPIs remain computed on all transects."
+            if has_outliers
+            else "No `rate_outlier` transects flagged in the active dataset."
+        ),
+    )
+
+    segments = (
+        sorted({s for s in tr["segment"].map(_dl._to_str).tolist() if s})
+        if "segment" in tr.columns
+        else []
+    )
+    if segments:
+        selected_segment = str(
+            st.sidebar.selectbox("Segment", ["All segments", *segments], index=0)
+        )
+    else:
+        selected_segment = "All segments"
+
     st.sidebar.divider()
     st.sidebar.subheader("Data Sources")
     st.sidebar.caption(f"Directory: `{get_data_dir()}`")
@@ -233,7 +263,7 @@ def _render_sidebar(
             )
         )
     )
-    return year, before, after, erosion_threshold
+    return year, before, after, erosion_threshold, hide_outliers, selected_segment
 
 
 def _render_kpis(
@@ -244,18 +274,36 @@ def _render_kpis(
     after: int,
     a_year: float,
     change_ba: float,
-    summary: dict[str, Any],
+    kpi: dict[str, Any],
+    outliers: dict[str, Any],
     erosion_threshold: float,
 ) -> None:
-    """Render top-level KPI summary cards."""
-    k1, k2, k3, k4, k5 = st.columns(5)
+    """Render top-level KPI summary cards (headline stats ignore the outlier toggle)."""
+    k1, k2, k3, k4, k5, k6 = st.columns(6)
     k1.metric("Active Data Mode", data_mode, delta=mode_detail, delta_color="off")
     k2.metric(f"Area ({year})", _fmt_metric(a_year, ",.1f", " ha"))
     k3.metric(f"Change ({before}→{after})", _fmt_metric(change_ba, "+,.1f", " ha"))
-    k4.metric("Mean Rate", _fmt_metric(summary["mean_rate_m_yr"], "+.2f", " m/yr"))
+    k4.metric(
+        "Median Rate",
+        _fmt_metric(kpi["median_rate_m_yr"], "+.2f", " m/yr"),
+        help="Median rate of all valid transects in the active selection (robust to outliers).",
+    )
+    mean_delta = (
+        f"excl. {outliers['n_outliers']} outliers: "
+        f"{_fmt_metric(outliers['mean_excl_outliers_m_yr'], '+.2f', ' m/yr')}"
+        if outliers["n_outliers"] > 0
+        else "0 flagged outliers"
+    )
     k5.metric(
+        "Mean Rate",
+        _fmt_metric(kpi["mean_rate_m_yr"], "+.2f", " m/yr"),
+        delta=mean_delta,
+        delta_color="off",
+        help=f"Raw mean is outlier-sensitive. {outliers['n_outliers']} transects carry the rate_outlier flag.",
+    )
+    k6.metric(
         "Hotspots",
-        f"{summary['n_hotspots']} / {summary['n_valid']}",
+        f"{kpi['n_hotspots']} / {kpi['n_valid']}",
         delta=f"≤ {erosion_threshold:.2f} m/yr",
         delta_color="off",
     )
@@ -270,6 +318,9 @@ def _render_erosion_tab(
     tr_mock: bool,
     yr_warn: str | None,
     summary: dict[str, Any],
+    view_outliers: dict[str, Any],
+    seg_summary: pd.DataFrame,
+    n_outliers: int,
 ) -> None:
     """Render interactive erosion map, rate histogram, and hotspot tables."""
     if yr_warn:
@@ -293,14 +344,22 @@ def _render_erosion_tab(
 
     st.plotly_chart(build_rate_histogram(tr_view, tr_mock=tr_mock), width="stretch")
 
+    hidden_note = f" (hiding {n_outliers} outliers)" if n_outliers else ""
+    outlier_parts = ""
+    if not n_outliers and view_outliers["n_outliers"] > 0:
+        outlier_parts = (
+            f" | Outliers flagged: **{view_outliers['n_outliers']}**"
+            f" | Mean (excl. outliers): **{_fmt_metric(view_outliers['mean_excl_outliers_m_yr'], '+.2f', ' m/yr')}**"
+        )
     st.caption(
-        f"Valid transects: **{summary['n_valid']}** / {summary['n_total']} | "
+        f"Valid transects: **{summary['n_valid']}** / {summary['n_total']}{hidden_note} | "
         f"Eroding: **{summary['n_eroding']}** | "
         f"Accreting: **{summary['n_accreting']}** | "
         f"Missing rate: **{summary['n_missing']}** | "
         f"Min: **{_fmt_metric(summary['min_rate_m_yr'], '+.2f', ' m/yr')}** | "
         f"Median: **{_fmt_metric(summary['median_rate_m_yr'], '+.2f', ' m/yr')}** | "
         f"Max: **{_fmt_metric(summary['max_rate_m_yr'], '+.2f', ' m/yr')}**"
+        f"{outlier_parts}"
     )
 
     c_ero, c_acc = st.columns(2)
@@ -317,6 +376,10 @@ def _render_erosion_tab(
             st.info("No accreting transects (`rate_m_yr > 0`) in the current selection.")
         else:
             st.dataframe(summary["top_accretion"], width="stretch", hide_index=True)
+
+    if not seg_summary.empty:
+        st.subheader("Rate Summary by Segment")
+        st.dataframe(seg_summary, width="stretch", hide_index=True)
 
     if not summary["hotspots"].empty:
         with st.expander(
@@ -475,7 +538,7 @@ def main() -> None:
     st.title("CEMT Coringa: erosion and mangroves")
     _render_banners(tr_mock, mg_mock, load_errors, opt_errors)
 
-    year, before, after, erosion_threshold = _render_sidebar(
+    year, before, after, erosion_threshold, hide_outliers, selected_segment = _render_sidebar(
         mg=mg,
         tr=tr,
         sh=sh,
@@ -487,10 +550,21 @@ def main() -> None:
         opt_errors=opt_errors,
     )
 
-    tr_view = filter_transects_for_year(tr, year)
-    yr_warn = missing_transect_year_warning(tr, year)
+    tr_scoped = (
+        tr[tr["segment"].map(_dl._to_str) == selected_segment].reset_index(drop=True)
+        if selected_segment != "All segments" and "segment" in tr.columns
+        else tr
+    )
+    tr_year = filter_transects_for_year(tr_scoped, year)
+    tr_view = hide_outlier_transects(tr_year) if hide_outliers else tr_year
+    tr_map = hide_outlier_transects(tr_scoped) if hide_outliers else tr_scoped
+    yr_warn = missing_transect_year_warning(tr_scoped, year)
     summary = summarize_hotspots(tr_view, top_n=5, erosion_threshold=erosion_threshold)
-    center = map_center(tr)
+    kpi = summarize_hotspots(tr_year, top_n=0, erosion_threshold=erosion_threshold)
+    outliers = outlier_stats(tr_year)
+    view_outliers = outlier_stats(tr_view)
+    seg_summary = summarize_segments(tr_view)
+    center = map_center(tr_scoped)
 
     a_year = _year_scalar(mg, year, "area_ha")
     a_before = _year_scalar(mg, before, "area_ha")
@@ -512,7 +586,8 @@ def main() -> None:
         after=after,
         a_year=a_year,
         change_ba=change_ba,
-        summary=summary,
+        kpi=kpi,
+        outliers=outliers,
         erosion_threshold=erosion_threshold,
     )
 
@@ -532,11 +607,14 @@ def main() -> None:
             tr_mock=tr_mock,
             yr_warn=yr_warn,
             summary=summary,
+            view_outliers=view_outliers,
+            seg_summary=seg_summary,
+            n_outliers=outliers["n_outliers"] if hide_outliers else 0,
         )
     with tab_cmp:
         _render_comparison_tab(
             sh=sh,
-            tr=tr,
+            tr=tr_map,
             before=before,
             after=after,
             center=center,
@@ -551,7 +629,7 @@ def main() -> None:
         _render_mangrove_tab(mg=mg, patches_df=patches_df, mg_mock=mg_mock)
     with tab_val:
         _render_validation_exports_tab(
-            tr=tr,
+            tr=tr_map,
             tr_view=tr_view,
             mg=mg,
             val_df=val_df,

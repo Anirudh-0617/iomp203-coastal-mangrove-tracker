@@ -16,6 +16,7 @@ import pandas as pd
 import pyproj
 import rasterio
 from rasterio import features
+from scipy import ndimage
 from scipy.ndimage import distance_transform_edt
 from skimage import measure
 
@@ -346,6 +347,37 @@ def _summarize_patch_trends(patches_df):
     return pd.DataFrame(rows)
 
 
+def water_distance_m(water_mask, transform, crs=None):
+    """Distance in metres from each pixel to the nearest water pixel (0 on water)."""
+    dy, dx = _pixel_size_m(transform, crs)
+    return distance_transform_edt(~np.asarray(water_mask, dtype=bool), sampling=(dy, dx)).astype(np.float32)
+
+
+def extract_mangrove_mask_tuned(ndvi, mndwi, coastal_strip, valid=None, water_mask=None,
+                                ndvi_threshold=DEFAULT_NDVI_THRESHOLD, ndmi=None, ndmi_threshold=None,
+                                water_distance=None, dist_max_m=None, open_iter=0, min_patch_pixels=1):
+    """Default NDVI mask plus optional NDMI floor, water-distance cap, opening and patch-size filter.
+
+    All extra constraints default to off, so with defaults this equals extract_mangrove_mask.
+    Opening and patch filtering are applied to this year's mask only (not the multi-year union).
+    """
+    base = extract_mangrove_mask(ndvi, mndwi, coastal_strip, valid=valid, water_mask=water_mask,
+                                 ndvi_threshold=ndvi_threshold)
+    if ndmi_threshold is not None:
+        if ndmi is None:
+            raise ValueError("ndmi_threshold given but ndmi array not supplied")
+        base &= np.isfinite(ndmi) & (ndmi >= ndmi_threshold)
+    if dist_max_m is not None:
+        if water_distance is None:
+            raise ValueError("dist_max_m given but water_distance array not supplied")
+        base &= water_distance <= dist_max_m
+    if open_iter > 0:
+        base = ndimage.binary_opening(base, structure=np.ones((3, 3), dtype=bool), iterations=open_iter)
+    if min_patch_pixels > 1:
+        base = label_patches(base, min_pixels=min_patch_pixels) > 0
+    return base
+
+
 def analyze_mangroves(rasters, coastal_strip=None, strip_width_m=DEFAULT_STRIP_WIDTH_M,
                       ndvi_threshold=DEFAULT_NDVI_THRESHOLD, mndwi_threshold=None,
                       min_patch_pixels=1, shared_water_threshold=True):
@@ -394,9 +426,22 @@ def analyze_mangroves(rasters, coastal_strip=None, strip_width_m=DEFAULT_STRIP_W
     union_mask = np.logical_or.reduce(list(masks.values()))
     patch_labels = label_patches(union_mask, min_pixels=min_patch_pixels)
 
+    # Cloud-independent comparison: every year counted on the pixels valid in ALL years.
+    # The per-pair columns (area_ha, net_change_ha, summary) use each pair's own valid mask,
+    # so their year-to-year differences need not equal the sum of net changes.
+    common_valid = np.logical_and.reduce([loaded[y][1] for y in years])
+    px_ha = _pixel_area_ha(ref_transform, ref_crs)
+
     yearly_rows, patch_frames = [], []
     for i, y in enumerate(years):
         area = mangrove_area_ha(masks[y], ref_transform, ref_crs)
+        area_common = float(np.count_nonzero(masks[y] & common_valid) * px_ha)
+        if i == 0:
+            loss_c = gain_c = net_c = np.nan
+        else:
+            cmp_c = compare_masks(masks[years[i - 1]], masks[y], ref_transform, ref_crs,
+                                  valid_before=common_valid, valid_after=common_valid)
+            loss_c, gain_c, net_c = cmp_c["loss_ha"], cmp_c["gain_ha"], cmp_c["net_change_ha"]
         active = masks[y] & loaded[y][1]
         mean_ndvi = float(loaded[y][0]["NDVI"][active].mean()) if np.any(active) else np.nan
         if i == 0:
@@ -412,6 +457,10 @@ def analyze_mangroves(rasters, coastal_strip=None, strip_width_m=DEFAULT_STRIP_W
             "loss_ha": loss_ha,
             "gain_ha": gain_ha,
             "net_change_ha": net_ha,
+            "area_common_ha": area_common,
+            "loss_common_ha": loss_c,
+            "gain_common_ha": gain_c,
+            "net_change_common_ha": net_c,
             "mean_ndvi": mean_ndvi,
             "water_threshold": water_thrs[y],
         })
@@ -424,6 +473,11 @@ def analyze_mangroves(rasters, coastal_strip=None, strip_width_m=DEFAULT_STRIP_W
                             valid_before=loaded[y0][1], valid_after=loaded[y1][1])
     summary["first_year"] = y0
     summary["last_year"] = y1
+    summary_common = compare_masks(masks[y0], masks[y1], ref_transform, ref_crs,
+                                   valid_before=common_valid, valid_after=common_valid)
+    summary["net_change_common_ha"] = summary_common["net_change_ha"]
+    summary["area_before_common_ha"] = summary_common["area_before_ha"]
+    summary["area_after_common_ha"] = summary_common["area_after_ha"]
 
     patches_df = pd.concat(patch_frames, ignore_index=True) if patch_frames else pd.DataFrame()
     return MangroveAnalysis(

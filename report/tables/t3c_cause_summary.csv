@@ -1,0 +1,9 @@
+group,n_removed,n,mean,median,d_mean,d_median
+all transects (incl. flagged),0,1214,-13.1,-9.03,0.0,0.0
+remove cause: cloud/mask gap,0,1214,-13.1,-9.03,0.0,0.0
+remove cause: mask noise,34,1180,-11.58,-8.74,1.52,0.29
+remove cause: spit/narrow island,11,1203,-12.63,-8.82,0.46,0.21
+remove cause: tidal inlet/river mouth,6,1208,-12.9,-8.98,0.2,0.05
+remove cause: real rapid change,1,1213,-13.04,-9.0,0.06,0.03
+remove cause: unknown,11,1203,-12.32,-8.82,0.78,0.21
+remove all flagged,63,1151,-9.96,-8.41,3.13,0.62

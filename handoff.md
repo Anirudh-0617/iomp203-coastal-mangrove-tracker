@@ -149,26 +149,25 @@ Before the real-data swarm run, all 5 core modules and the modular Streamlit das
 
 ## §9 Remaining Work (2026-12-22, after commit a2daec0, pushed to private repo Anirudh-0617/iomp203-coastal-mangrove-tracker)
 
+### Done 2026-12-24 (uncommitted work folded into the next commit)
+- Earth Engine authenticated (project `cemt-iomp-203`); `src/gee_composites.py` export path still never run.
+- Spatial holdout done: U-Net 0.907 vs persistence 0.993 (no skill); in report and slides.
+- Outliers inspected by heuristic (`scripts/inspect_outliers.py`, `t3c_*.csv`, `f_outlier_*.png`): 34 mask noise, 11 spit, 11 unknown, 6 inlet, 1 real, 0 cloud. Not eyeballed on the map.
+- `metrics.py` now requires a CRS; `mangrove.py` adds common-mask net change (+789.98 vs +757.85 ha); per-year Otsu sensitivity in `t_otsu_sensitivity.csv` (pooled 0.0818 kept).
+- Dashboard: outlier flag, hide toggle, median headline KPI, new screenshots.
+- User kits: `docs/digitising_guide.md`, `docs/tide_data_guide.md`, `data/digitising_kit/` (gitignored), `src/tide.py` (not wired into the pipeline), `t_acquisition_times.csv`.
+- Tests: 25 pass (`tests.test_core`, `tests.test_tide`).
+
 ### Blocked on user
-- Earth Engine auth (`earthengine authenticate`, `set_project`); GEE path in `src/gee_composites.py` never run.
+- Hand-digitise 8 shorelines in QGIS (`docs/digitising_guide.md`), then score with `scripts/eval_reference_shorelines.py`.
+- Tide heights for the 8 scene times (`docs/tide_data_guide.md`), then wire `src/tide.py` into the rates.
 - Faculty answers: report template, deadline, Landsat requirement, TRL-3 demo vs deployed dashboard, final title.
 - GMW licence and version confirmation.
 
-### Science (priority order)
-1. U-Net shows no skill over persistence (IoU 0.948 vs 0.994). Add a spatially separate test region; recompute persistence on the 2025 valid mask only (current 0.994 is whole grid).
-2. Hand-digitise 3-5 reference shorelines (OSM is static and undated, cannot validate rates).
-3. Tidal normalisation of shorelines (single scene per year, up to ~77 m shift).
-4. Inspect the 63 `rate_outlier` transects on the map; confirm threshold (|rate|>100 or robust z>3.5).
-5. Mangrove baseline over-predicts (29,156 ha vs GMW 19,906); tighten mask (aquaculture bunds, crops) or drop the +751 ha trend claim.
-6. Open code items: mangrove net_change vs area difference when cloud masks differ; per-year Otsu drift; `metrics.py` spacing in CRS units.
-
-### Not verified
-- Notebook never executed; no live browser check of dashboard; DOIs/citations not checked online; full prose cross-check of report vs tables; figures not eyeballed.
-
-### Small polish
-- Dashboard: show `rate_outlier` flag/filter; Mean Rate KPI could default to median.
-- Abstract/§8 still mention only median-first; consider adding outlier-excluded mean.
-- Re-run `unittest tests.test_core` and dashboard AppTest after any change (13/13, 0 errors at last run, before final slide edits).
+### Still open
+- Mangrove baseline tuning: `extract_mangrove_mask_tuned` and `scripts/tune_mangrove_baseline.py` exist but the sweep had not finished; no `t_baseline_tuned.csv`. Tune on 2018-2024 only, report 2025 once. Defaults unchanged.
+- `data/mangrove.csv` not regenerated, so the common-mask columns are not in tracked data.
+- Not verified: notebook never run; dashboard console warnings and tooltip visuals not inspected; DOIs not checked online; full prose cross-check of report vs tables; figures not eyeballed.
 
 ### Deliverables still to produce
 - Final report in faculty template, slide deck polish, demo video/screenshots, TRL-3 evidence.

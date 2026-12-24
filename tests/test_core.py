@@ -78,6 +78,37 @@ class MangroveTests(unittest.TestCase):
         self.assertAlmostEqual(cmp["gain_ha"], 0.04, places=9)
         self.assertAlmostEqual(cmp["loss_ha"], 0.0, places=9)
 
+    def test_net_change_common_mask_consistent_when_cloud_masks_differ(self):
+        tr = Affine(10.0, 0.0, 600000.0, 0.0, -10.0, 1860000.0)
+        shape = (40, 40)
+        rasters = {}
+        cloud = {2020: None, 2021: (slice(10, 12), slice(20, 30)), 2022: (slice(14, 16), slice(20, 30))}
+        for yr in (2020, 2021, 2022):
+            ndvi = np.full(shape, 0.10, dtype=np.float32)
+            mndwi = np.full(shape, -0.05, dtype=np.float32)
+            ndvi[:, 30:] = -0.3
+            mndwi[:, 30:] = 0.60
+            ndvi[10:20, 20:30] = 0.70
+            mndwi[10:20, 20:30] = -0.40
+            valid = np.ones(shape, dtype=bool)
+            if cloud[yr] is not None:
+                valid[cloud[yr]] = False
+            ndvi[~valid] = np.nan
+            mndwi[~valid] = np.nan
+            rasters[yr] = ({"NDVI": ndvi, "MNDWI": mndwi, "valid": valid}, tr, "EPSG:32644")
+        res = mangrove.analyze_mangroves(rasters, strip_width_m=200.0, mndwi_threshold=0.0)
+        yr_df = res.yearly.set_index("year")
+        # Common-mask area is consistent with common-mask net change for every year pair.
+        for y0, y1 in ((2020, 2021), (2021, 2022)):
+            self.assertAlmostEqual(yr_df.loc[y1, "area_common_ha"] - yr_df.loc[y0, "area_common_ha"],
+                                   yr_df.loc[y1, "net_change_common_ha"], places=9)
+        total = yr_df.loc[2021, "net_change_common_ha"] + yr_df.loc[2022, "net_change_common_ha"]
+        self.assertAlmostEqual(total, yr_df.loc[2022, "area_common_ha"] - yr_df.loc[2020, "area_common_ha"], places=9)
+        self.assertAlmostEqual(res.summary["net_change_common_ha"], total, places=9)
+        # Per-pair columns use different valid masks, so the year-to-year area difference can differ.
+        self.assertNotAlmostEqual(yr_df.loc[2021, "area_ha"] - yr_df.loc[2020, "area_ha"],
+                                  yr_df.loc[2021, "net_change_ha"], places=6)
+
     def test_shared_water_threshold_prevents_interannual_drift(self):
         tr = Affine(10.0, 0.0, 600000.0, 0.0, -10.0, 1860000.0)
         shape = (40, 40)
@@ -98,6 +129,49 @@ class MangroveTests(unittest.TestCase):
         self.assertEqual(thrs[0], thrs[1])
         self.assertAlmostEqual(res.summary["loss_ha"], 0.0, places=9)
         self.assertAlmostEqual(res.summary["gain_ha"], 0.0, places=9)
+
+
+class TunedMangroveMaskTests(unittest.TestCase):
+    def test_defaults_match_default_mask_and_constraints_only_remove(self):
+        ndvi = np.full((12, 12), 0.6, dtype=np.float32)
+        ndvi[0, 0] = 0.2                        # below NDVI threshold
+        mndwi = np.full((12, 12), -0.3, dtype=np.float32)
+        water = np.zeros((12, 12), dtype=bool)
+        water[:, 11] = True                     # water column on the right
+        strip = np.ones((12, 12), dtype=bool)
+        valid = np.ones((12, 12), dtype=bool)
+        ndmi = np.full((12, 12), 0.1, dtype=np.float32)
+        ndmi[:, :3] = -0.5                      # dry block (e.g. crops) on the left
+        dist = mangrove.water_distance_m(water, Affine(10, 0, 0, 0, -10, 0), crs=None)
+
+        default = mangrove.extract_mangrove_mask(ndvi, mndwi, strip, valid=valid, water_mask=water)
+        tuned0 = mangrove.extract_mangrove_mask_tuned(ndvi, mndwi, strip, valid=valid, water_mask=water)
+        np.testing.assert_array_equal(default, tuned0)
+
+        tuned = mangrove.extract_mangrove_mask_tuned(
+            ndvi, mndwi, strip, valid=valid, water_mask=water,
+            ndmi=ndmi, ndmi_threshold=0.0, water_distance=dist, dist_max_m=30.0)
+        self.assertFalse(np.any(tuned & ~default))            # constraints never add pixels
+        self.assertFalse(tuned[:, :3].any())                  # NDMI floor removed the dry block
+        self.assertTrue(tuned[5, 8])                          # 30 m from water: kept
+        self.assertFalse(tuned[5, 7])                         # 40 m from water: removed by cap
+
+        # Opening and min-patch remove an isolated single pixel.
+        iso = np.zeros((12, 12), dtype=bool)
+        iso[9, 9] = True
+        iso[1:6, 1:6] = True
+        cleaned = mangrove.extract_mangrove_mask_tuned(
+            np.where(iso, 0.6, 0.0).astype(np.float32), mndwi, strip, valid=valid,
+            water_mask=water, min_patch_pixels=4)
+        self.assertFalse(cleaned[9, 9])
+        self.assertTrue(cleaned[3, 3])
+
+    def test_missing_auxiliary_array_raises(self):
+        ones = np.ones((4, 4), dtype=bool)
+        arr = np.full((4, 4), 0.6, dtype=np.float32)
+        with self.assertRaises(ValueError):
+            mangrove.extract_mangrove_mask_tuned(arr, arr, ones, valid=ones, water_mask=~ones,
+                                                 ndmi_threshold=0.1)
 
 
 class GeeAndUnetTests(unittest.TestCase):
@@ -512,6 +586,14 @@ class MetricsAndDashboardTests(unittest.TestCase):
         self.assertEqual(err_tr["n_matched"], 5)
         self.assertAlmostEqual(err_tr["mae_m"], 3.048006, places=4)
 
+    def test_metrics_requires_crs_so_spacing_is_never_guessed(self):
+        ref = LineString([(0.0, 0.0), (0.0, 100.0)])
+        pred = LineString([(10.0, 0.0), (10.0, 100.0)])
+        with self.assertRaises(ValueError):
+            metrics.shoreline_error(pred, ref, sample_spacing=10.0)
+        with self.assertRaises(ValueError):
+            metrics.transect_shoreline_error(pred, ref, ref, spacing=20.0, half_length=100.0)
+
     def test_dashboard_rejects_unprojected_utm_geojson_without_crs(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "transects.geojson"
@@ -566,6 +648,235 @@ class MetricsAndDashboardTests(unittest.TestCase):
                 ):
                     self.assertIn(expected, app_metrics)
             self.assertEqual(os.environ.get("CEMT_DATA_DIR"), orig_data_dir)
+
+
+    def test_dashboard_rate_outlier_toggle_and_median_kpi(self):
+        from dashboard import data_loader as dl
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict(os.environ, {"CEMT_DATA_DIR": tmp}):
+                rates = [-1.0, -3.0, 2.0, -20.0]
+                flags = [False, False, False, True]
+                gdf = gpd.GeoDataFrame(
+                    {"transect_id": list(range(4)), "lrr": rates, "rate_outlier": flags},
+                    geometry=[LineString([(637000, 1858000 + 500 * i), (637500, 1858000 + 500 * i)]) for i in range(4)],
+                    crs="EPSG:32644",
+                )
+                gdf.to_file(Path(tmp) / "transects.geojson", driver="GeoJSON")
+                pd.DataFrame({"year": [2020, 2022], "area_ha": [40.0, 35.0], "mean_ndvi": [0.7, 0.6]}).to_csv(
+                    Path(tmp) / "mangrove.csv", index=False
+                )
+
+                tr = dl.load_transects_geojson(Path(tmp) / "transects.geojson")
+                self.assertEqual(tr["rate_outlier"].tolist(), flags)
+                stats = dl.outlier_stats(tr)
+                self.assertEqual(stats["n_outliers"], 1)
+                self.assertAlmostEqual(stats["mean_excl_outliers_m_yr"], (-1.0 - 3.0 + 2.0) / 3)
+                self.assertEqual(len(dl.hide_outlier_transects(tr)), 3)
+
+                at = AppTest.from_file(APP_PATH).run(timeout=30)
+                self.assertFalse(at.exception)
+                self.assertEqual(len(at.error), 0)
+                self.assertEqual(len(at.tabs), 4)
+                labels = {m.label: m.value for m in at.metric}
+                self.assertEqual(labels["Median Rate"], "-2.00 m/yr")
+                self.assertEqual(labels["Mean Rate"], "-5.50 m/yr")
+                self.assertTrue(any("Valid transects: **4** / 4" in c.value for c in at.caption))
+
+                at.sidebar.checkbox[0].check().run(timeout=30)
+                self.assertFalse(at.exception)
+                self.assertEqual(len(at.error), 0)
+                self.assertTrue(any("Valid transects: **3** / 3 (hiding 1 outliers)" in c.value for c in at.caption))
+                labels = {m.label: m.value for m in at.metric}
+                self.assertEqual(labels["Median Rate"], "-2.00 m/yr")
+
+    def test_dashboard_preserves_rate_outlier_and_segment_with_safe_defaults(self):
+        from dashboard import data_loader as dl
+        from dashboard import map_view as mv
+
+        # 1. Mock transects carry safe bool/str defaults and disable the outlier toggle.
+        mock_tr = dl.mock_transects()
+        self.assertIn("rate_outlier", mock_tr.columns)
+        self.assertIn("segment", mock_tr.columns)
+        self.assertEqual(mock_tr["rate_outlier"].dtype, bool)
+        self.assertFalse(mock_tr["rate_outlier"].any())
+        self.assertTrue(all(s == "" for s in mock_tr["segment"]))
+        self.assertTrue(dl.summarize_segments(mock_tr).empty)
+
+        orig_data_dir = os.environ.get("CEMT_DATA_DIR")
+        with tempfile.TemporaryDirectory() as empty_tmp:
+            with patch.dict(os.environ, {"CEMT_DATA_DIR": empty_tmp}):
+                at_mock = AppTest.from_file(APP_PATH).run(timeout=30)
+                self.assertFalse(at_mock.exception)
+                self.assertTrue(at_mock.sidebar.checkbox[0].disabled)
+        self.assertEqual(os.environ.get("CEMT_DATA_DIR"), orig_data_dir)
+
+        # 2. Minimal GeoJSON without rate_outlier or segment gets safe defaults.
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict(os.environ, {"CEMT_DATA_DIR": tmp}):
+                gdf_min = gpd.GeoDataFrame(
+                    {"transect_id": [0, 1], "lrr": [-1.2, 0.8]},
+                    geometry=[
+                        LineString([(637000, 1858000), (637500, 1858000)]),
+                        LineString([(637000, 1858500), (637500, 1858500)]),
+                    ],
+                    crs="EPSG:32644",
+                )
+                min_path = Path(tmp) / "transects.geojson"
+                gdf_min.to_file(min_path, driver="GeoJSON")
+                pd.DataFrame({"year": [2020, 2022], "area_ha": [40.0, 35.0]}).to_csv(
+                    Path(tmp) / "mangrove.csv", index=False
+                )
+                tr_min = dl.load_transects_geojson(min_path)
+                self.assertEqual(tr_min["rate_outlier"].tolist(), [False, False])
+                self.assertEqual(tr_min["rate_outlier"].dtype, bool)
+                self.assertEqual(tr_min["segment"].tolist(), ["", ""])
+                self.assertTrue(dl.summarize_segments(tr_min).empty)
+
+                at_min = AppTest.from_file(APP_PATH).run(timeout=30)
+                self.assertFalse(at_min.exception)
+                self.assertEqual(len(at_min.error), 0)
+                self.assertTrue(at_min.sidebar.checkbox[0].disabled)
+
+            # 3. Mixed/string/missing rate_outlier and segment values normalize cleanly.
+            mixed_path = Path(tmp) / "transects_mixed.geojson"
+            mixed_gdf = gpd.GeoDataFrame(
+                {
+                    "transect_id": [0, 1, 2, 3, 4],
+                    "lrr": [-150.0, -4.0, -8.0, 2.0, 6.0],
+                    "rate_outlier": [True, "false", "1.0", None, "0.0"],
+                    "segment": [" gautami_outer ", None, "coringa_kakinada_bay", float("nan"), "gautami_outer"],
+                },
+                geometry=[
+                    LineString([(637000, 1858000 + 200 * i), (637500, 1858000 + 200 * i)])
+                    for i in range(5)
+                ],
+                crs="EPSG:32644",
+            )
+            mixed_gdf.to_file(mixed_path, driver="GeoJSON")
+            tr_mix = dl.load_transects_geojson(mixed_path)
+            self.assertEqual(tr_mix["rate_outlier"].tolist(), [True, False, True, False, False])
+            self.assertEqual(tr_mix["rate_outlier"].dtype, bool)
+            self.assertEqual(
+                tr_mix["segment"].tolist(),
+                ["gautami_outer", "", "coringa_kakinada_bay", "", "gautami_outer"],
+            )
+            self.assertFalse(dl._to_bool("not_a_bool"))
+            self.assertFalse(dl._to_bool(float("inf")))
+
+            rt_path = Path(tmp) / "transects_roundtrip.geojson"
+            rt_path.write_bytes(dl.transects_to_geojson_bytes(tr_mix))
+            tr_rt = dl.load_transects_geojson(rt_path)
+            self.assertEqual(tr_rt["rate_outlier"].tolist(), tr_mix["rate_outlier"].tolist())
+            self.assertEqual(tr_rt["segment"].tolist(), tr_mix["segment"].tolist())
+
+            hs = dl.summarize_hotspots(tr_mix, top_n=5)
+            self.assertIn("segment", hs["top_erosion"].columns)
+            self.assertIn("rate_outlier", hs["top_erosion"].columns)
+
+            seg_df = dl.summarize_segments(tr_mix).set_index("segment")
+            self.assertEqual(sorted(seg_df.index.tolist()), ["coringa_kakinada_bay", "gautami_outer"])
+            self.assertEqual(int(seg_df.loc["gautami_outer", "n_valid"]), 2)
+            self.assertEqual(int(seg_df.loc["gautami_outer", "n_outliers"]), 1)
+            self.assertAlmostEqual(float(seg_df.loc["gautami_outer", "mean_excl_outliers_m_yr"]), 6.0)
+            self.assertTrue(np.isnan(float(seg_df.loc["coringa_kakinada_bay", "mean_excl_outliers_m_yr"])))
+
+            # Map helper guards pd.NA / string booleans / malformed extras and escapes tooltips.
+            raw_df = pd.DataFrame({
+                "transect": [0, 1],
+                "segment": ["gautami_outer", "<script>alert(1)</script>"],
+                "rate_m_yr": [-150.0, -2.0],
+                "rate_outlier": ["1.0", pd.NA],
+                "epr": ["bad_epr", None],
+                "lrr": [None, "bad_lrr"],
+                "n_years": ["bad_years", 8],
+                "lat0": [16.8, 16.81],
+                "lon0": [82.3, 82.3],
+                "lat1": [16.8, 16.81],
+                "lon1": [82.31, 82.31],
+            })
+            html = mv.build_erosion_map(raw_df).get_root().render()
+            self.assertIn("[gautami_outer]", html)
+            self.assertIn("[OUTLIER]", html)
+            self.assertNotIn("<script>alert(1)</script>", html)
+            self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+
+    def test_dashboard_segment_filter_and_robust_rate_ui(self):
+        import streamlit as st
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict(os.environ, {"CEMT_DATA_DIR": tmp}):
+                gdf = gpd.GeoDataFrame(
+                    {
+                        "transect_id": [0, 1, 2, 3, 4],
+                        "lrr": [-150.0, -10.0, -6.0, 12.0, 14.0],
+                        "rate_outlier": [True, False, False, False, False],
+                        "segment": [
+                            "gautami_outer",
+                            "gautami_outer",
+                            "gautami_outer",
+                            "hope_island_bay",
+                            "hope_island_bay",
+                        ],
+                    },
+                    geometry=[
+                        LineString([(637000, 1858000 + 300 * i), (637500, 1858000 + 300 * i)])
+                        for i in range(5)
+                    ],
+                    crs="EPSG:32644",
+                )
+                gdf.to_file(Path(tmp) / "transects.geojson", driver="GeoJSON")
+                pd.DataFrame({"year": [2020, 2022], "area_ha": [40.0, 35.0], "mean_ndvi": [0.7, 0.6]}).to_csv(
+                    Path(tmp) / "mangrove.csv", index=False
+                )
+
+                downloads: dict[str, bytes] = {}
+                orig_dl = st.delta_generator.DeltaGenerator.download_button
+
+                def _spy_download(self_dg, label, data, *args, **kwargs):
+                    downloads[label] = data
+                    return orig_dl(self_dg, label, data, *args, **kwargs)
+
+                with patch.object(st.delta_generator.DeltaGenerator, "download_button", _spy_download):
+                    at = AppTest.from_file(APP_PATH).run(timeout=30)
+                    self.assertFalse(at.exception)
+                    self.assertEqual(len(at.error), 0)
+                    self.assertFalse(at.sidebar.checkbox[0].disabled)
+                    metrics_map = {m.label: m for m in at.metric}
+                    self.assertEqual(metrics_map["Median Rate"].value, "-6.00 m/yr")
+                    self.assertEqual(metrics_map["Mean Rate"].value, "-28.00 m/yr")
+                    self.assertIn("excl. 1 outliers: +2.50 m/yr", metrics_map["Mean Rate"].delta)
+                    self.assertTrue(
+                        any("Outliers flagged: **1**" in c.value and "Mean (excl. outliers): **+2.50 m/yr**" in c.value
+                            for c in at.caption)
+                    )
+                    self.assertTrue(
+                        any("segment" in df.value.columns and "gautami_outer" in df.value["segment"].tolist()
+                            for df in at.dataframe)
+                    )
+                    self.assertEqual(len(downloads["Transects CSV"].decode("utf-8").splitlines()) - 1, 5)
+
+                    # Combined Segment = gautami_outer + Hide rate outliers -> KPI stays full segment, view/exports hide outlier.
+                    seg_box = next(sb for sb in at.sidebar.selectbox if sb.label == "Segment")
+                    seg_box.select("gautami_outer").run(timeout=30)
+                    at.sidebar.checkbox[0].check().run(timeout=30)
+                    self.assertFalse(at.exception)
+                    g_metrics = {m.label: m for m in at.metric}
+                    self.assertEqual(g_metrics["Median Rate"].value, "-10.00 m/yr")
+                    self.assertEqual(g_metrics["Mean Rate"].value, "-55.33 m/yr")
+                    self.assertIn("excl. 1 outliers: -8.00 m/yr", g_metrics["Mean Rate"].delta)
+                    self.assertTrue(any("Valid transects: **2** / 2 (hiding 1 outliers)" in c.value for c in at.caption))
+                    self.assertEqual(len(downloads["Transects CSV"].decode("utf-8").splitlines()) - 1, 2)
+
+                    # Uncheck hide outliers and filter to hope_island_bay -> robust/mean match +13.00 m/yr and 0 outliers.
+                    at.sidebar.checkbox[0].uncheck().run(timeout=30)
+                    seg_box = next(sb for sb in at.sidebar.selectbox if sb.label == "Segment")
+                    seg_box.select("hope_island_bay").run(timeout=30)
+                    self.assertFalse(at.exception)
+                    scoped_metrics = {m.label: m for m in at.metric}
+                    self.assertEqual(scoped_metrics["Median Rate"].value, "+13.00 m/yr")
+                    self.assertEqual(scoped_metrics["Mean Rate"].value, "+13.00 m/yr")
+                    self.assertEqual(scoped_metrics["Mean Rate"].delta, "0 flagged outliers")
 
 
 if __name__ == "__main__":

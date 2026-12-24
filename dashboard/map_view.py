@@ -164,20 +164,73 @@ def _row_rate(row: Any) -> float | None:
     return None
 
 
+def _safe_float(val: Any) -> float | None:
+    if val is None:
+        return None
+    try:
+        if pd.isna(val):
+            return None
+    except (TypeError, ValueError):
+        pass
+    try:
+        fval = float(val)
+    except (TypeError, ValueError):
+        return None
+    return fval if np.isfinite(fval) else None
+
+
+def _is_outlier(row: Any) -> bool:
+    val = getattr(row, "rate_outlier", False)
+    if val is None:
+        return False
+    if isinstance(val, (bool, np.bool_)):
+        return bool(val)
+    if isinstance(val, str):
+        text = val.strip().lower()
+        if text in ("true", "1", "yes", "t", "y"):
+            return True
+        if text in ("false", "0", "no", "f", "n", "", "nan", "none", "null"):
+            return False
+        try:
+            num = float(text)
+            return bool(num) if np.isfinite(num) else False
+        except ValueError:
+            return False
+    if isinstance(val, (int, float, np.integer, np.floating)):
+        return bool(val) if np.isfinite(float(val)) else False
+    try:
+        if pd.isna(val):
+            return False
+    except (TypeError, ValueError):
+        return False
+    return bool(val)
+
+
 def _transect_tooltip(row: Any, rate: float | None) -> str:
-    tid = getattr(row, "transect", "?")
+    tid = escape(str(getattr(row, "transect", "?")))
+    seg_val = getattr(row, "segment", None)
+    seg = ""
+    if seg_val is not None:
+        try:
+            if not pd.isna(seg_val):
+                seg = str(seg_val).strip()
+        except (TypeError, ValueError):
+            seg = str(seg_val).strip()
+    seg_tag = f" [{escape(seg)}]" if seg else ""
     if rate is None:
-        return f"T{tid}: no data"
-    parts = [f"T{tid}: {rate:+.2f} m/yr"]
-    epr = getattr(row, "epr", None)
-    lrr = getattr(row, "lrr", None)
-    n_years = getattr(row, "n_years", None)
+        return f"T{tid}{seg_tag}: no data" + (" [OUTLIER]" if _is_outlier(row) else "")
+    parts = [f"T{tid}{seg_tag}: {rate:+.2f} m/yr"]
+    if _is_outlier(row):
+        parts.append("[OUTLIER]")
+    epr = _safe_float(getattr(row, "epr", None))
+    lrr = _safe_float(getattr(row, "lrr", None))
+    n_years = _safe_float(getattr(row, "n_years", None))
     extras = []
-    if epr is not None and pd.notna(epr) and np.isfinite(float(epr)):
-        extras.append(f"EPR {float(epr):+.2f}")
-    if lrr is not None and pd.notna(lrr) and np.isfinite(float(lrr)):
-        extras.append(f"LRR {float(lrr):+.2f}")
-    if n_years is not None and pd.notna(n_years):
+    if epr is not None:
+        extras.append(f"EPR {epr:+.2f}")
+    if lrr is not None:
+        extras.append(f"LRR {lrr:+.2f}")
+    if n_years is not None and n_years.is_integer():
         extras.append(f"n={int(n_years)}y")
     if extras:
         parts.append(f"({', '.join(extras)})")
@@ -205,6 +258,7 @@ def _add_transects_layer(
                     color=color,
                     weight=4,
                     opacity=0.9,
+                    dash_array="6 4" if _is_outlier(row) else None,
                     tooltip=tip,
                 ).add_to(fg)
     fg.add_to(target_map)
