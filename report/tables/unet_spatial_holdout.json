@@ -1,0 +1,33 @@
+{
+  "block_rows": [
+    3608,
+    5052
+  ],
+  "train_buffer_px": 256,
+  "valid_px": 3902596,
+  "gmw2025_mangrove_ha_in_block": 5525.56,
+  "persistence_gmw2024_valid_block": {
+    "iou": 0.9928973470406517,
+    "tp": 548965,
+    "fp": 336,
+    "fn": 3591
+  },
+  "unet_spatial_holdout": {
+    "iou": 0.9072287819900752,
+    "tp": 539685,
+    "fp": 42316,
+    "fn": 12871
+  },
+  "unet_temporal_holdout_same_block": {
+    "iou": 0.9321202567045918,
+    "tp": 541615,
+    "fp": 28501,
+    "fn": 10941
+  },
+  "persistence_gmw2024_valid_fullscene": {
+    "iou": 0.9939890419703176,
+    "tp": 1980716,
+    "fp": 2112,
+    "fn": 9866
+  }
+}

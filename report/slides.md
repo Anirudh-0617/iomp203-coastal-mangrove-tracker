@@ -116,7 +116,7 @@
 ---
 
 ## Slide 12: Conclusion, Limitations & TRL-3 → TRL-5 Roadmap
-- **Caveats:** copying the 2024 GMW mask as the 2025 prediction scores IoU 0.994, above the U-Net's 0.948 (no skill shown); U-Net scores = GMW-label reproduction (held-out year, same footprint); baseline mangrove gain = mask artefact; shoreline rates indicative pending hand-digitised references.
+- **Caveats:** copying the 2024 GMW mask as the 2025 prediction scores IoU 0.994, above the U-Net's 0.948 (no skill shown); spatial-holdout block: U-Net 0.907 vs persistence 0.993 (U-Net transfers, no skill over persistence); U-Net scores = GMW-label reproduction; baseline mangrove gain = mask artefact; shoreline rates indicative pending hand-digitised references.
 - **Conclusion:** Coupled `10 m` Sentinel-2/1 pipeline quantified `75.62%` coast erosion (median `LRR = -9.03 m yr⁻¹`, Hope Island outer `-36.40 m yr⁻¹`), core mangrove resilience (`18,902 → 19,906 ha` GMW, `127` patches), and a U-Net that beats the spectral baseline (`0.9483` mangrove `IoU`, `0.9749` `GMW v4.0` accuracy vs. `0.5677` / `0.8674` baseline; label reproduction, not above the `0.994` persistence score).
 - **Key Limitations:** `10 m` mixed pixels along narrow creeks, absence of hourly `2018–2025` tidal correction (`~15–20 m` floor), and `~30 m` vs `10 m` GMW label granularity.
 - **Future Work (TRL-3 → TRL-5):**
