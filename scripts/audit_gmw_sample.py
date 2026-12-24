@@ -75,8 +75,50 @@ AUDIT_WINDOWS = [
     },
 ]
 
-# Populated strictly after inspecting report/figures/f12_gmw_visual_audit.png via read_file.
-VISUAL_OBSERVATIONS: dict[str, dict[str, str]] = {}
+# Populated strictly after inspecting report/figures/f12_gmw_visual_audit.png (and high-res row crops) via read_file.
+VISUAL_OBSERVATIONS: dict[str, dict[str, str]] = {
+    "W1_coastal_fringe": {
+        "commission": (
+            "GMW labels narrow (10-25 m) interior tidal creeks inside the W/SW mangrove canopy as mangrove "
+            "(10.05 ha / 2.77% Otsu overlap, incl. SW diagonal channel & NW creek) and steps 1-2 GMW pixels (~25 m) "
+            "onto bare surf/sandbar fringe on the E seaward shore."
+        ),
+        "omission": (
+            "Minimal: closed canopy is captured; only minor 25 m block quantization along scalloped S/SE sandy beach gaps."
+        ),
+    },
+    "W2_interior_creek": {
+        "commission": (
+            "GMW excludes only the wider N-S creek head and leaves the narrower E-SE creek arm (~20-40 m wide, "
+            "open water in Wayback rel=52304 & S2 RGB) plus fine side creeks labeled as continuous mangrove "
+            "(6.81 ha / 1.05% Otsu overlap)."
+        ),
+        "omission": (
+            "Virtually none inside dense intact Coringa WLS canopy (649.99 of 655.36 ha total window); "
+            "slight 25 m staircase edge along N creek bends."
+        ),
+    },
+    "W3_inland_strip_aquaculture": {
+        "commission": (
+            "GMW includes narrow disturbed scrub/pond embankments along the SW mangrove-aquaculture transition "
+            "and unmasked narrow upper-center creeks (0.28 ha / 0.05% overlap); main SW rectangular ponds are excluded."
+        ),
+        "omission": (
+            "Minimal in GMW itself (only isolated narrow bund vegetation in SW ponds); critically, 78.33% of GMW "
+            "mangrove here lies inland outside the dashed 6 km OSM strip (21.67% inside), which may cause baseline FN misses."
+        ),
+    },
+    "W4_pond_water_overlap": {
+        "commission": (
+            "Water detected inside a GMW polygon, cause unconfirmed (cloud/shadow or real clearing), in an E-central creek loop "
+            "(solid red overlap west of a small S2 cloud spot in Wayback rel=52304) plus unmasked ~20-30 m meandering "
+            "NW/W tributary creeks & bank fringes (32.68 ha / 5.68% overlap)."
+        ),
+        "omission": (
+            "Minimal: intact closed canopy is captured cleanly; minor 25 m pixel overhang along the SE cleared riverbank."
+        ),
+    },
+}
 
 
 def load_2025_layers() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, rasterio.Affine, rasterio.CRS]:
@@ -197,7 +239,7 @@ def run_audit(half_px: int = 128, use_cache: bool = True) -> None:
                 "gmw_water_overlap_ha": round(ov_ha, 2),
                 "overlap_pct_of_gmw": round(ov_pct, 2),
                 "gmw_inside_6km_strip_pct": round(strip_pct, 2),
-                "audit_method": "agent/VLM visual audit of Wayback WMTS + S2 RGB",
+                "audit_method": "agent/VLM visual inspection of Esri Wayback WMTS + S2 RGB",
                 "commission_observed": obs.get("commission", "Pending visual inspection"),
                 "omission_observed": obs.get("omission", "Pending visual inspection"),
             }
