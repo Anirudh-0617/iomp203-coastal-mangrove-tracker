@@ -142,7 +142,7 @@ def _parse_int_year(val: Any) -> int:
     return int(num)
 
 
-def _to_bool(val: Any) -> bool:
+def to_bool(val: Any) -> bool:
     """Coerce a flag value to bool; strings like ``"false"`` stay False, missing is False."""
     if val is None:
         return False
@@ -169,7 +169,7 @@ def _to_bool(val: Any) -> bool:
     return bool(val)
 
 
-def _to_str(val: Any, default: str = "") -> str:
+def to_str(val: Any, default: str = "") -> str:
     """Coerce a label value to stripped str; missing/NaN becomes ``default``."""
     if val is None:
         return default
@@ -180,6 +180,10 @@ def _to_str(val: Any, default: str = "") -> str:
         pass
     text = str(val).strip()
     return text if text else default
+
+
+_to_bool = to_bool
+_to_str = to_str
 
 
 def _replace_non_finite_with_nan(series: pd.Series) -> pd.Series:
@@ -295,11 +299,11 @@ def _load_transects_geojson_cached(path_str: str, mtime: int | None) -> pd.DataF
         if col in out.columns:
             out[col] = _replace_non_finite_with_nan(pd.to_numeric(out[col], errors="coerce"))
     if "rate_outlier" in out.columns:
-        out["rate_outlier"] = out["rate_outlier"].map(_to_bool).astype(bool)
+        out["rate_outlier"] = out["rate_outlier"].map(to_bool).astype(bool)
     else:
         out["rate_outlier"] = False
     if "segment" in out.columns:
-        out["segment"] = out["segment"].map(_to_str)
+        out["segment"] = out["segment"].map(to_str)
     else:
         out["segment"] = ""
     if "n_years" in out.columns:
@@ -679,7 +683,7 @@ def _outlier_mask(tr: pd.DataFrame | None) -> pd.Series:
         return pd.Series(dtype=bool)
     if "rate_outlier" not in tr.columns:
         return pd.Series(False, index=tr.index, dtype=bool)
-    return tr["rate_outlier"].map(_to_bool).astype(bool)
+    return tr["rate_outlier"].map(to_bool).astype(bool)
 
 
 def hide_outlier_transects(tr: pd.DataFrame | None) -> pd.DataFrame:
@@ -719,7 +723,7 @@ def summarize_segments(tr: pd.DataFrame | None) -> pd.DataFrame:
     if tr is None or tr.empty or "segment" not in tr.columns or "rate_m_yr" not in tr.columns:
         return pd.DataFrame(columns=cols)
 
-    segs = tr["segment"].map(_to_str)
+    segs = tr["segment"].map(to_str)
     non_empty = segs != ""
     if not non_empty.any():
         return pd.DataFrame(columns=cols)

@@ -14,7 +14,7 @@ Status: `src/tide.py` has the correction function and its unit test (`tests/test
 
 | Option | What it gives | Notes |
 |---|---|---|
-| **Gauge data: INCOIS Kakinada** (`incois_kakinada_30d.json` is only the last 30 days, 2026) | Measured height at the site | Best local source. Request 2018-2025 delayed-mode hourly data from INCOIS (OMDA, incois.gov.in). Kakinada is not in UHSLC, PSMSL or IOC catalogues. |
+| **Gauge data: INCOIS Kakinada** (`data/coringa_sources/shorelines_and_tides/incois_kakinada_30d.json` is only the last 30 days, 2026) | Measured height at the site | Best local source. Request 2018-2025 delayed-mode hourly data from INCOIS (OMDA, incois.gov.in). Kakinada is not in UHSLC, PSMSL or IOC catalogues. |
 | **Survey of India tide tables / harmonic constants** (surveyofindia.gov.in, tidal data) | Predicted heights for Kakinada or nearby ports, with chart datum | Official. Check which datum the tables use and convert to MSL with the published chart-datum offset. |
 | **TPXO (OSU Tidal Prediction, free registration)** | Global model prediction at any lat/lon | Model output, not measurement. Record the model and version. Predictions are not validated for this delta. |
 | **FES2014 / FES2022 (AVISO+, free registration)** | Global model prediction | Same caveat as TPXO. Use via a tidal library (for example pyTMD or pyfes); check the library docs before use. |

@@ -1,6 +1,7 @@
 """Regression tests covering real bugs and core contracts across src/ and dashboard/."""
 
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -800,6 +801,67 @@ class MetricsAndDashboardTests(unittest.TestCase):
             self.assertIn("[OUTLIER]", html)
             self.assertNotIn("<script>alert(1)</script>", html)
             self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+
+    def test_map_tooltip_neutralizes_template_literals_backticks_and_scripts(self):
+        from dashboard import data_loader as dl
+        from dashboard import map_view as mv
+
+        # Shared coercion helpers drive both data_loader and map_view without divergence.
+        self.assertIs(dl.to_bool, dl._to_bool)
+        self.assertIs(dl.to_str, dl._to_str)
+        for val, expected in (
+            ("false", False),
+            ("1.0", True),
+            (pd.NA, False),
+            (None, False),
+            (float("inf"), False),
+        ):
+            self.assertEqual(mv._is_outlier(type("R", (), {"rate_outlier": val})()), expected)
+            self.assertEqual(dl.to_bool(val), expected)
+        for val, default, expected in (
+            (None, "?", "?"),
+            (pd.NA, "?", "?"),
+            (float("nan"), "?", "?"),
+            ("", "?", "?"),
+            ("   ", "?", "?"),
+            ("  gautami_outer  ", "", "gautami_outer"),
+            (0, "?", "0"),
+        ):
+            self.assertEqual(dl.to_str(val, default=default), expected)
+
+        payload_a = "`${7*7}`<script>alert(1)</script></script>"
+        payload_b = "\\${7*7}`alert(2)`<script>alert(3)</script>"
+        df = pd.DataFrame({
+            "transect": [payload_a, payload_b, pd.NA, 0],
+            "segment": [payload_b, payload_a, "${7*7}`<script>", "   "],
+            "rate_m_yr": [-2.5, np.nan, 1.25, -1.0],
+            "rate_outlier": ["false", "1.0", None, False],
+            "lat0": [16.80, 16.81, 16.82, 16.83],
+            "lon0": [82.30, 82.30, 82.30, 82.30],
+            "lat1": [16.80, 16.81, 16.82, 16.83],
+            "lon1": [82.31, 82.31, 82.31, 82.31],
+        })
+
+        for rendered, expected_count in (
+            (mv.build_erosion_map(df).get_root().render(), 4),
+            (mv.build_comparison_map(None, df, before=2018, after=2025).get_root().render(), 8),
+        ):
+            tooltips = re.findall(r"bindTooltip\(\s*`<div>(.*?)</div>`", rendered, flags=re.DOTALL)
+            self.assertEqual(len(tooltips), expected_count)
+            for body in tooltips:
+                self.assertNotIn("<script", body.lower())
+                self.assertNotIn("</script", body.lower())
+                self.assertNotIn("${", body)
+                self.assertNotIn("`", body)
+
+            self.assertNotIn("${7*7}", rendered)
+            self.assertNotIn("<script>alert(", rendered)
+            self.assertIn("&#36;{7*7}", rendered)
+            self.assertIn("&#96;", rendered)
+            self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;&lt;/script&gt;", rendered)
+            self.assertTrue(any("no data [OUTLIER]" in body for body in tooltips))
+            self.assertTrue(any("T? [" in body and "&#36;{7*7}" in body for body in tooltips))
+            self.assertTrue(any("T0: -1.00 m/yr" in body for body in tooltips))
 
     def test_dashboard_segment_filter_and_robust_rate_ui(self):
         import streamlit as st

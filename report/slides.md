@@ -77,18 +77,19 @@
 - **Visuals:** `report/figures/f5_shorelines_overlay.png` & `report/figures/f6_erosion_hotspots.png` *(generated & verified)*
 - **Metrics Summary (`T3`, `1,236` transects @ `100 m`, `1,214` valid):**
   - *Indicative only: single-scene shorelines, ~77 m tidal shift, ~190–290 m OSM error.*
-  - Overall median `LRR`: **`-9.03 m yr⁻¹`** (`mean -13.10`, `-9.96 m yr⁻¹` excluding `63` flagged outlier transects; `EPR med -7.50 m yr⁻¹`); of the `63` outliers, `34` are unexplained single-year jumps (mask noise), `11` spits, `6` inlets; removing all moves the median only to `-8.41`; per-year Otsu thresholds are unstable so pooled `0.0818` is kept (median `-8.85` under per-year); **`75.62%` eroding** (`70.76% <= -2 m yr⁻¹`).
+  - Overall median `LRR`: **`-9.03 m yr⁻¹`** (`mean -13.10`, `-9.96 m yr⁻¹` excluding `63` flagged outlier transects; `EPR med -7.50 m yr⁻¹`); heuristic screen (`t3c`): `34` mask noise (`>= 50 m` jump), `11` spits, `11` unknown, `6` inlets, `1` real; removing all moves median only to `-8.41`; per-year Otsu shifts `916 / 1,213` valid transects `> 0.5 m yr⁻¹` (`1.31` median, `120.5` max), so pooled `0.0818` is kept (`-8.85` per-year median); **`75.62%` eroding** (`70.76% <= -2 m yr⁻¹`).
   - **Hope Island spit rollover:** `hope_island_outer` median **`-36.40 m yr⁻¹`** vs. `hope_island_bay` **`+12.11 m yr⁻¹`**.
   - `gautami_outer` median **`-14.09 m yr⁻¹`** (`80.48%` eroding); `coringa_kakinada_bay` **`-6.17 m yr⁻¹`**.
-- **Error Context:** Kakinada `~1.34 m` spring tide (`1.85 m` 30-day span) yields a `~15–20 m` (`< 2–3 m yr⁻¹`) noise floor; segment medians (`-6` to `-36 m yr⁻¹`) exceed it, but the static `OSM` line cannot confirm retreat (its `MAE` grows `121.4 m → 194.1 m`), so rates stay indicative.
+- **Error Context:** Acquisitions span `10:26–10:30 IST` (`t_acquisition_times.csv`, `tide_m` awaiting INCOIS); Kakinada `~1.34 m` spring tide (`1.85 m` 30-day span) yields a `~15–20 m` (`< 2–3 m yr⁻¹`) noise floor; segment medians (`-6` to `-36 m yr⁻¹`) exceed it, but the static `OSM` line cannot confirm retreat (its `MAE` grows `121.4 m → 194.1 m`), so rates stay indicative.
 
 ---
 
-## Slide 9: Mangrove Extent, Change & NDVI Health (`2018–2025`)
-- **Visuals:** `report/figures/f7_mangrove_area.png` & `report/figures/f8_ndvi_patch_health.png` *(generated & verified)*
+## Slide 9: Mangrove Extent, Change, GMW Audit & NDVI Health (`2018–2025`)
+- **Visuals:** `report/figures/f7_mangrove_area.png`, `report/figures/f8_ndvi_patch_health.png` & `report/figures/f12_gmw_visual_audit.png` *(generated & verified)*
 - **Metrics Summary (`T4` & `S1` dB):**
   - `6 km` index baseline: **`28,404.7 ha` (`2018`) → `29,155.8 ha` (`2025`, `+751.05 ha`; `+751.0 ha` in 1-dp KPI; baseline over-predicts vs GMW by ~9,250 ha, so treat as mask artefact)** vs. `GMW v4.1.12` **`18,902.2 → 19,905.8 ha`** (`+1,003.6 ha`) and `WorldCover` `20,870–20,968 ha`.
   - Baseline recall `0.8925`, precision `0.6094` vs. `GMW 2025` (`IoU = 0.5677, F1 = 0.7242`); `OA = 0.8674, F1 = 0.8558` on `958` `GMW v4.0` validation pts.
+  - **`GMW v4.1.12` Visual Audit (`F12`, `W1–W4`, `agent/VLM visual inspection of Esri Wayback WMTS + S2 RGB`):** `0.05–5.68%` GMW–Otsu water overlap (`W1` `2.77%`, `W2` `1.05%` unmasked E–SE creek, `W3` `21.67%` inside / `78.33%` inland outside `6 km` strip, `W4` `5.68%` E-central patch, cause unconfirmed, & creeks).
   - `127` patches `>= 1.0 ha` show stable canopy health (`median NDVI slope +0.0015 yr⁻¹`); **Sentinel-1 `VV`/`VH`**: `water -19.39/-24.69 dB`, `other -10.44/-16.91 dB`, `mangrove GMW -7.55/-13.27 dB`.
 
 ---
@@ -100,18 +101,18 @@
   - **Overall 3-Class:** Baseline `mIoU = 0.7820, OA = 0.9133` → **U-Net `mIoU = 0.9603, OA = 0.9821`** (note: water reference is pooled Otsu pseudo-label).
 - **Semi-independent `GMW v4.0` Points (`958` in-grid):** Baseline `OA = 0.8674, F1 = 0.8558` (`127` errors) → **U-Net `OA = 0.9749, F1 = 0.9735` (`24` errors)** — points are GMW-family, so semi-independent only.
 - **2025 Shoreline Error (`src/metrics.py`):** `1 km` OSM corridor MAE `269.78 m → 237.67 m`; direct U-Net vs. Otsu transect `MAE = 16.02 m` (`n = 1,106`).
-- **Takeaway:** Spatial context eliminates `93%` of baseline cropland/bund false positives, while `10 m` index thresholding preserves narrow `10 m` interior creeks smoothed in `~30 m` GMW.
+- **Takeaway & `6 km` Strip Cutoff (`F9`):** Spatial context eliminates `93%` of baseline cropland/bund false positives and recovers inland mangroves clipped by the `6 km` strip (in Crop C `63,180` of `63,585` `FN` (`99.4%`) lie outside the strip, `57.8%` of its `109,276` GMW px; `157,193` / `213,970` scene-wide `FN` = `73.5%` = `1,571.93 ha`), while `10 m` index thresholding retains narrow interior creeks smoothed in `~30 m` GMW.
 
 ---
 
 ## Slide 11: Interactive Dashboard Walkthrough (2-Minute Live Demo)
-- **Visual:** `report/figures/f11_dashboard.png` *(captured via headless Playwright & verified)*
+- **Visual:** `report/figures/f11_dashboard.png` *(refreshed via headless Playwright & verified)*
 - **Architecture:** `dashboard/` (`app.py`, `data_loader.py`, `map_view.py`, `charts.py`) + `.streamlit/config.toml`.
 - **Demo Script (`2:00` min):**
-  - `0:00–0:25` **Sidebar & KPIs:** Verify `Real` data mode, adjust `Year` `select_slider` and `Erosion hotspot threshold`.
-  - `0:25–0:55` **Tab 1 (`Erosion & Shorelines`):** Pan Folium `Esri.WorldImagery` map, inspect transect tooltips (`EPR`/`LRR`), view rate histogram & top eroding transects.
+  - `0:00–0:25` **Sidebar & 6 KPIs:** Verify `Real` data mode (`29,155.8 ha`, `+751.0 ha`, `Median Rate = -9.03 m/yr`, `Mean Rate = -13.10 m/yr` w/ `excl. 63 outliers: -9.96 m/yr`, `882 / 1214` hotspots), adjust `Year`, `Erosion hotspot threshold`, `Hide rate outliers`, and `Segment` selector.
+  - `0:25–0:55` **Tab 1 (`Erosion & Shorelines`):** Pan Folium `Esri.WorldImagery` map, inspect transect tooltips (`[OUTLIER]` badge & `EPR`/`LRR`), view rate histogram & top eroding transects.
   - `0:55–1:25` **Tab 2 (`Before / After Comparison`):** Toggle `2018` vs `2025` on synchronized `DualMap` panes and read area + NDVI deltas.
-  - `1:25–2:00` **Tabs 3–4 (`Mangrove Health` & `Validation & Exports`):** Show yearly area, loss/gain/net chart, patch NDVI trends, real validation table, and one-click CSV/GeoJSON download.
+  - `1:25–2:00` **Tabs 3–4 (`Mangrove Health` & `Validation & Exports`):** Show yearly area, loss/gain/net chart, patch NDVI trends, real validation table, and filter-synchronized CSV/GeoJSON downloads.
 
 ---
 

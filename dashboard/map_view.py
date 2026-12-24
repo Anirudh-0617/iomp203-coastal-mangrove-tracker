@@ -22,6 +22,14 @@ import numpy as np
 import pandas as pd
 from branca.element import MacroElement, Template
 
+try:
+    if __package__:
+        from .data_loader import to_bool, to_str
+    else:
+        from data_loader import to_bool, to_str
+except ImportError:
+    from dashboard.data_loader import to_bool, to_str
+
 DEFAULT_CENTER: tuple[float, float] = (16.8, 82.3)
 DEFAULT_EROSION_VMIN: float = -3.0
 DEFAULT_EROSION_VMAX: float = 3.0
@@ -152,14 +160,8 @@ def _extract_parts(row: Any) -> list[list[tuple[float, float]]]:
 
 def _row_rate(row: Any) -> float | None:
     for attr in ("rate_m_yr", "lrr", "epr"):
-        val = getattr(row, attr, None)
-        if val is None or pd.isna(val):
-            continue
-        try:
-            fval = float(val)
-        except (TypeError, ValueError):
-            continue
-        if np.isfinite(fval):
+        fval = _safe_float(getattr(row, attr, None))
+        if fval is not None:
             return fval
     return None
 
@@ -180,43 +182,22 @@ def _safe_float(val: Any) -> float | None:
 
 
 def _is_outlier(row: Any) -> bool:
-    val = getattr(row, "rate_outlier", False)
-    if val is None:
-        return False
-    if isinstance(val, (bool, np.bool_)):
-        return bool(val)
-    if isinstance(val, str):
-        text = val.strip().lower()
-        if text in ("true", "1", "yes", "t", "y"):
-            return True
-        if text in ("false", "0", "no", "f", "n", "", "nan", "none", "null"):
-            return False
-        try:
-            num = float(text)
-            return bool(num) if np.isfinite(num) else False
-        except ValueError:
-            return False
-    if isinstance(val, (int, float, np.integer, np.floating)):
-        return bool(val) if np.isfinite(float(val)) else False
-    try:
-        if pd.isna(val):
-            return False
-    except (TypeError, ValueError):
-        return False
-    return bool(val)
+    return to_bool(getattr(row, "rate_outlier", False))
+
+
+def _escape_tooltip_text(text: str) -> str:
+    """Escape HTML and neutralize JS template-literal tokens inside Folium tooltips."""
+    return (
+        escape(text, quote=True)
+        .replace("$", "&#36;")
+        .replace("`", "&#96;")
+    )
 
 
 def _transect_tooltip(row: Any, rate: float | None) -> str:
-    tid = escape(str(getattr(row, "transect", "?")))
-    seg_val = getattr(row, "segment", None)
-    seg = ""
-    if seg_val is not None:
-        try:
-            if not pd.isna(seg_val):
-                seg = str(seg_val).strip()
-        except (TypeError, ValueError):
-            seg = str(seg_val).strip()
-    seg_tag = f" [{escape(seg)}]" if seg else ""
+    tid = _escape_tooltip_text(to_str(getattr(row, "transect", None), default="?"))
+    seg = to_str(getattr(row, "segment", None))
+    seg_tag = f" [{_escape_tooltip_text(seg)}]" if seg else ""
     if rate is None:
         return f"T{tid}{seg_tag}: no data" + (" [OUTLIER]" if _is_outlier(row) else "")
     parts = [f"T{tid}{seg_tag}: {rate:+.2f} m/yr"]

@@ -23,7 +23,7 @@ Sites (2 per segment, at 30% and 70% along the baseline):
 | S07 | hope_island_bay | 2021 | 2021-03-06 |
 | S08 | hope_island_bay | 2022 | 2022-01-30 |
 
-Note: the task named `scripts/evaluate_against_reference.py`. That file does not exist. The scorer is `scripts/eval_reference_shorelines.py`, and its default reference path is `data/reference_shorelines_utm44n.geojson`. Use `--ref` as below.
+The scorer is `scripts/eval_reference_shorelines.py` (its default reference path is `data/reference_shorelines_utm44n.geojson`). Pass `--ref` as shown below to score `data/reference_digitised.geojson`.
 
 ## Steps in QGIS
 
